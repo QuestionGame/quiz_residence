@@ -3,7 +3,7 @@ import { CONFIG, TEXT, groupLabel, groupOf, state, store } from '../core/context
 import { escapeHtml, formatItemCount, itemImage, shuffle, unique } from '../core/utils.js';
 import { sound } from '../core/sound.js';
 import { updateStatsUI } from './stats.js';
-import { beginSession, finishSession, recordAttempt } from '../core/storage.js';
+import { beginSession, recordAttempt } from '../core/storage.js';
 
 const formatOption = (question, value) => (question.format ? question.format(value) : value);
 const asArray = value => (Array.isArray(value) ? value : value ? [value] : []);
@@ -83,7 +83,7 @@ export function renderCategoryFilters() {
 
 const mistakeItems = () => store.items.filter(item => state.stats.mistakesSet.has(item.id));
 
-/* Every new test is a new attempt (storage.js → quiz_sessions); the admin sees each one separately. */
+/* Every new test is a new attempt (storage.js → quiz_attempts.session_id); the admin sees each one separately. */
 export function initQuiz() {
   let pool = state.mistakesModeActive ? mistakeItems() : [];
   if (!pool.length) {
@@ -459,7 +459,6 @@ function showFinish() {
   const mistakesLeft = state.stats.mistakesSet.size;
   const [icon, title] = finishHeading(wasMistakeMode, answered.length, share);
   setMistakeMode(false);
-  finishSession();
 
   document.getElementById('quizFinish').innerHTML = `
     <div class="quiz-finish-icon" aria-hidden="true">${icon}</div>

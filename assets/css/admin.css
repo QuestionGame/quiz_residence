@@ -591,7 +591,7 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.admin-attempts li {
+.admin-attempts > li {
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr) auto;
   gap: 10px;
@@ -604,7 +604,66 @@
 .admin-attempt-mark { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-weight: 800; }
 .is-right .admin-attempt-mark { color: #6ee7b7; background: rgba(16, 185, 129, 0.15); }
 .is-wrong .admin-attempt-mark { color: #fda4af; background: rgba(244, 63, 94, 0.15); }
-.admin-attempts small { margin-top: 2px; color: #fda4af; }
+.admin-attempts > li > span > small { margin-top: 2px; color: #fda4af; }
+
+.admin-attempts > li[hidden] { display: none; }
+
+/* Every question of an answer: chosen value, ✓ / ✕, the expected value for a mistake. */
+.admin-answer-questions {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+
+.admin-answer-questions li {
+  display: grid;
+  grid-template-columns: 16px 150px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+@media (max-width: 560px) {
+  .admin-answer-questions li { grid-template-columns: 16px minmax(0, 1fr); gap: 0 8px; }
+  .admin-answer-questions .admin-answer-value { grid-column: 2; }
+}
+
+.admin-answer-mark { font-weight: 800; text-align: center; }
+.admin-answer-questions .is-right .admin-answer-mark { color: #6ee7b7; }
+.admin-answer-questions .is-wrong .admin-answer-mark { color: #fda4af; }
+.admin-answer-questions .is-optional .admin-answer-mark { color: var(--residence-champagne); }
+.admin-answer-label { color: var(--residence-muted); }
+.admin-answer-label small { font-size: 11px; }
+.admin-answer-value { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--residence-text); }
+.admin-answer-questions .is-wrong .admin-answer-value > span:first-child { color: #fda4af; }
+.admin-answer-expected { color: #6ee7b7; }
+
+.admin-answer-values { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-answer-values > span {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.admin-answer-values .is-right { color: #6ee7b7; background: rgba(16, 185, 129, 0.12); }
+.admin-answer-values .is-wrong { color: #fda4af; background: rgba(244, 63, 94, 0.12); text-decoration: line-through; }
+.admin-answer-values .is-missed { color: var(--residence-champagne); border: 1px dashed rgba(212, 175, 55, 0.5); }
+.admin-answer-values .is-missed::before { content: "пропущено: "; opacity: 0.75; }
+
+.admin-answer-filter { margin: 10px 0 4px; }
+.admin-answer-filter span { opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+.admin-dialog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-updated { font-size: 12px; white-space: nowrap; }
 
 /* Test attempts in the worker dialog: one expandable row per run of the quiz. */
 .admin-sessions { display: grid; gap: 8px; }

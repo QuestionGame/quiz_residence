@@ -57,11 +57,12 @@ export async function loadStats() {
 }
 
 /* ------------------------------------------------- test attempts (спроби)
-   Each run of the quiz is one row in quiz_sessions; its answers carry its id. The row is created with the
-   first checked answer, so a test that was opened and left without answers leaves no trace.
+   Each run of the quiz gets an id; every answer saved during the run carries it together with the run's
+   mode and size (quiz_attempts.session_id / session_mode / session_total). No separate table: the admin
+   panel groups answers by session_id. A test opened and left without answers leaves no trace.
    Guests have no attempts (nothing of theirs is sent to the server). */
 
-let session = null; // { id, mode, total, created: Promise<string> | null }
+let session = null; // { id, mode, total }
 
 function newSessionId() {
   if (crypto.randomUUID) return crypto.randomUUID(); // secure contexts (https, localhost)
@@ -74,56 +75,22 @@ function newSessionId() {
 
 /* A new test starts: mode 'test' (whole menu) or 'mistakes' (the mistakes bank); total = positions in it. */
 export function beginSession(mode, total) {
-  session = store.profile && total > 0 ? { id: newSessionId(), mode, total, created: null } : null;
-}
-
-/* Creates the attempt row once; a failed insert is retried with the next answer. */
-function ensureSession() {
-  const current = session;
-  if (!current) return Promise.resolve(null);
-  current.created ||= supabase.from('quiz_sessions')
-    .insert({ id: current.id, page: PAGE_ID, mode: current.mode, total_items: current.total })
-    .then(({ error }) => {
-      if (error) {
-        current.created = null;
-        throw new Error(error.message);
-      }
-      return current.id;
-    });
-  return current.created;
-}
-
-/* The finish screen was reached: the attempt is marked complete (no-op if nothing was answered). */
-export async function finishSession() {
-  const current = session;
-  if (!current?.created) return;
-  try {
-    await current.created;
-    const { error } = await supabase.from('quiz_sessions').update({ finished_at: new Date().toISOString() }).eq('id', current.id);
-    if (error) throw new Error(error.message);
-  } catch (error) {
-    console.error('Завершення спроби не збережено:', error.message);
-  }
+  session = store.profile && total > 0 ? { id: newSessionId(), mode, total } : null;
 }
 
 /* Saves one checked answer (call after state.stats is updated). The UI is already updated locally;
-   a failed save is reported, not retried. If the attempt row could not be created, the answer is still
-   saved (without an attempt) so it counts in the totals. */
+   a failed save is reported, not retried. */
 export async function recordAttempt(item, isCorrect, details) {
   if (!store.profile) return saveGuestStats();
-  let sessionId = null;
-  try {
-    sessionId = await ensureSession();
-  } catch (error) {
-    console.error('Спробу не створено:', error.message);
-  }
   const { error } = await supabase.from('quiz_attempts').insert({
     page: PAGE_ID,
     item_id: item.id,
     item_name: item.name,
     is_correct: isCorrect,
     details,
-    session_id: sessionId
+    session_id: session?.id ?? null,
+    session_mode: session?.mode ?? null,
+    session_total: session?.total ?? null
   });
   if (error) {
     console.error('Відповідь не збережено:', error.message);
