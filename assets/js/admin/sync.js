@@ -43,6 +43,8 @@ function draftFor(dish) {
   }
   const data = { name: trainerName(page, dish.name), group, price: dish.price, notes: dish.description };
   data[page === 'menu' ? 'weight' : 'volume'] = dish.volume;
+  // Shown in the form straight away; on save the server copies it to Storage (items.js → importChoiceqrPhoto).
+  if (dish.photo) data.image = dish.photo;
   return { page, data, choiceqr_name: dish.key };
 }
 

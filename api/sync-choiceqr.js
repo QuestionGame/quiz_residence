@@ -1,6 +1,7 @@
 // "Синхронізація з ChoiceQR" (admin only).
 //   POST { apply: false } → report what would change (nothing is written)
 //   POST { apply: true }  → write new prices / volumes / descriptions, upload changed photos to Storage, return the report
+//   POST { photoFor: { page, id } } → copy that item's ChoiceQR photo to Storage now (used right after saving an item)
 // The menu itself (names, composition, allergens, quiz answers) is edited in the admin panel; this only
 // refreshes prices, portion sizes, menu descriptions and photos of items linked to a ChoiceQR dish
 // (menu_items.choiceqr_name).
@@ -31,17 +32,50 @@ async function uploadPhoto(db, page, id, url) {
   return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-async function sync(req) {
-  await requireAdmin(req);
-  const { apply = false } = await readJson(req);
-  const db = adminClient();
-
-  let choiceqrItems;
+async function loadChoiceqrMenu() {
   try {
-    choiceqrItems = await fetchChoiceqrMenu();
+    return await fetchChoiceqrMenu();
   } catch (error) {
     throw new HttpError(502, `ChoiceQR недоступний: ${error.message}`);
   }
+}
+
+/* POST { photoFor: { page, id } }: right after an item is saved with a ChoiceQR link (e.g. «Створити позицію»),
+   copies its ChoiceQR photo to Storage at once instead of waiting for the next «Застосувати».
+   The photo is looked up by the item's own choiceqr_name, so the browser never chooses the URL. */
+async function importPhoto(db, { page, id } = {}) {
+  if (typeof page !== 'string' || typeof id !== 'string') throw new HttpError(400, 'Не вказано позицію');
+  const { data: row, error } = await db.from('menu_items')
+    .select('page, id, data, choiceqr_name').eq('page', page).eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new HttpError(404, 'Позицію не знайдено');
+  if (!row.choiceqr_name) throw new HttpError(400, 'Позиція не прив’язана до ChoiceQR');
+
+  const source = indexChoiceqrItems(await loadChoiceqrMenu()).get(choiceqrKey(row.choiceqr_name));
+  if (!source) throw new HttpError(404, `У ChoiceQR немає страви «${row.choiceqr_name}»`);
+  if (!source.photo) return { image: row.data.image || null };
+  if (source.photo === row.data.choiceqrPhoto) return { image: row.data.image };
+
+  let image;
+  try {
+    image = await uploadPhoto(db, row.page, row.id, source.photo);
+  } catch (uploadError) {
+    throw new HttpError(502, uploadError.message);
+  }
+  const { error: updateError } = await db.from('menu_items')
+    .update({ data: { ...row.data, image, choiceqrPhoto: source.photo } })
+    .eq('page', row.page).eq('id', row.id);
+  if (updateError) throw new Error(updateError.message);
+  return { image };
+}
+
+async function sync(req) {
+  await requireAdmin(req);
+  const { apply = false, photoFor } = await readJson(req);
+  const db = adminClient();
+  if (photoFor) return importPhoto(db, photoFor);
+
+  const choiceqrItems = await loadChoiceqrMenu();
   const index = indexChoiceqrItems(choiceqrItems);
 
   const { data: rows, error } = await db.from('menu_items')
@@ -119,7 +153,8 @@ async function sync(req) {
         name: item.name,
         price: formatPrice(item.price, perHundred),
         volume: perHundred ? '' : formatVolume(item.volume),
-        description: cleanDescription(item.description)
+        description: cleanDescription(item.description),
+        photo: item.photo || ''
       };
     })
     .filter(item => !ignored.has(item.key));

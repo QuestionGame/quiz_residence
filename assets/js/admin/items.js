@@ -1,5 +1,5 @@
 /* Items tab: browse, edit, add and delete menu items of a section (table menu_items, admin-only RLS). */
-import { supabase } from '../core/auth.js';
+import { apiFetch, supabase } from '../core/auth.js';
 import { PAGE_LINKS } from '../core/pages.js';
 import { escapeHtml, formatDate, openDialog, showFormErrors, slug, toast, withBusy } from './ui.js';
 import { renderItemFields, readItemForm } from './item-forms.js';
@@ -85,7 +85,7 @@ function itemForm(row, draft = null) {
         <div class="admin-photo-actions">
           <label class="admin-button is-ghost"><input type="file" name="photo" accept="image/*" hidden>Завантажити фото</label>
           ${data.image ? '<label class="admin-check"><input type="checkbox" name="removePhoto"><span>Прибрати фото</span></label>' : ''}
-          <small>Фото зменшиться до 800 px автоматично.</small>
+          <small>${!row && draft?.data?.image ? 'Фото з ChoiceQR — збережеться разом із позицією. Можна замінити своїм.' : 'Фото зменшиться до 800 px автоматично.'}</small>
         </div>
       </div>
       <div class="admin-form-grid">${renderItemFields(state.page, data, suggestions)}</div>
@@ -121,16 +121,20 @@ export async function removeItem(row) {
   if (photo) await supabase.storage.from(BUCKET).remove([photo]); // a leftover photo is harmless, so errors are ignored
 }
 
-async function save(form, row) {
-  const { data, errors } = readItemForm(state.page, form, row?.data || {});
+/* Returns { name, photoWarning }: the item is saved even if its ChoiceQR photo could not be copied. */
+async function save(form, row, draft) {
+  // A ChoiceQR draft's photo (data.image = ChoiceQR URL) is kept as the starting point of a new item.
+  const { data, errors } = readItemForm(state.page, form, row?.data || draft?.data || {});
   if (errors.length) throw Object.assign(new Error(errors.map(e => e.message).join('. ')), { fields: errors });
   const id = row?.id || uniqueId(data.name);
 
   const file = form.photo.files[0];
+  const removePhoto = Boolean(form.removePhoto?.checked);
   if (file) data.image = await uploadPhoto(state.page, id, file);
-  else if (form.removePhoto?.checked) delete data.image;
+  else if (removePhoto) delete data.image;
 
-  const fields = { data, choiceqr_name: form.choiceqrName.value.trim().toUpperCase() || null };
+  const choiceqrName = form.choiceqrName.value.trim().toUpperCase() || null;
+  const fields = { data, choiceqr_name: choiceqrName };
   const result = row
     ? await supabase.from('menu_items').update(fields).eq('page', state.page).eq('id', id)
     : await supabase.from('menu_items').insert({
@@ -138,7 +142,18 @@ async function save(form, row) {
       sort_order: Math.max(-1, ...state.rows.map(r => r.sort_order)) + 1
     });
   if (result.error) throw new Error(result.error.message);
-  return data.name;
+
+  // Linked to ChoiceQR and no photo of our own → take the ChoiceQR photo now, not on the next «Застосувати».
+  const usesChoiceqrPhoto = !data.image || (draft?.data?.image && data.image === draft.data.image);
+  let photoWarning = '';
+  if (choiceqrName && !file && !removePhoto && !data.choiceqrPhoto && usesChoiceqrPhoto) {
+    try {
+      await apiFetch('sync-choiceqr', { method: 'POST', body: { photoFor: { page: state.page, id } } });
+    } catch (error) {
+      photoWarning = error.message;
+    }
+  }
+  return { name: data.name, photoWarning };
 }
 
 /* «Створити позицію» from the ChoiceQR tab: call this, then go to #items — the form opens pre-filled
@@ -205,9 +220,10 @@ export async function renderItems(panel) {
       event.preventDefault();
       showFormErrors(form, []);
       try {
-        const name = await withBusy(form.querySelector('[type=submit]'), 'Збереження…', () => save(form, row));
+        const { name, photoWarning } = await withBusy(form.querySelector('[type=submit]'), 'Збереження…', () => save(form, row, draft));
         dialog.close();
-        toast(`«${name}» збережено`);
+        if (photoWarning) toast(`«${name}» збережено, але фото з ChoiceQR не скопіювалось: ${photoWarning}. Його підтягне «Застосувати» у вкладці ChoiceQR.`, 'error');
+        else toast(`«${name}» збережено`);
         await reload();
       } catch (failure) {
         showFormErrors(form, failure.fields || [{ message: failure.message }]);
