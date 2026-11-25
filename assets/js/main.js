@@ -7,7 +7,7 @@ import { sound } from './core/sound.js';
 import { loadStats, resetMistakes } from './core/storage.js';
 import { renderLayout } from './ui/layout.js';
 import { TAB_ACTIVE, TAB_IDLE, bindHeaderScroll } from './ui/header.js';
-import { checkQuizAnswer, initQuiz, nextQuizItem, prevQuizItem, renderCategoryFilters, restartQuiz, resumeOrRestartQuiz, setMistakeMode, startQuizForItem } from './modes/quiz.js';
+import { checkQuizAnswer, endQuizIfStarted, initQuiz, nextQuizItem, prevQuizItem, renderCategoryFilters, restartQuiz, resumeOrRestartQuiz, setMistakeMode, startQuizForItem } from './modes/quiz.js';
 import { updateStatsUI } from './modes/stats.js';
 import { renderFlashcards } from './modes/flashcards.js';
 import { renderMistakesList } from './modes/mistakes.js';
@@ -28,6 +28,7 @@ let currentMode = 'flashcards';
 
 export function switchMode(newMode, playSound = true) {
   if (playSound) sound.playClick();
+  if (currentMode === 'quiz' && newMode !== 'quiz') endQuizIfStarted(); // leaving the test ends it
   currentMode = newMode;
   TABS.forEach(t => {
     const isActive = t.mode === newMode;

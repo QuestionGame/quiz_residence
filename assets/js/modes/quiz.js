@@ -112,6 +112,15 @@ function nextMistakeLap() {
   startRound();
 }
 
+/* Leaving the test (catalog, mistakes list, search, filters) ends it: once something was answered, the next
+   visit starts a new test — a new attempt in the admin panel — instead of continuing this one.
+   A test with no answers yet is kept, since nothing of it was recorded. */
+export function endQuizIfStarted() {
+  if (state.finished || !state.history.some(record => record?.checked)) return;
+  setMistakeMode(false);
+  initQuiz();
+}
+
 /* "Тренажер" picker: continue a regular test in progress, otherwise start a new one. */
 export function resumeOrRestartQuiz() {
   if (state.finished || state.mistakesModeActive) {

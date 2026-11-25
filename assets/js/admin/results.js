@@ -128,11 +128,12 @@ function applyAnswerFilter(button) {
 /* ------------------------------------------------------- test attempts (grouped by session_id) */
 
 const SESSION_MODES = { test: 'Тест', mistakes: 'Робота над помилками' };
-const STILL_RUNNING_MS = 30 * 60 * 1000; // answered within the last 30 min → probably still in progress
-
+/* An attempt is over as soon as the worker leaves the test (the trainer starts a new one next time),
+   so there is no "in progress": either every position of the test was answered, or it ended early. */
 function sessionStatus(s) {
-  if (s.mode === 'test' && Number(s.items) >= s.total_items) return '<span class="admin-badge is-ok">Повністю</span>';
-  return Date.now() - new Date(s.last_answer_at).getTime() < STILL_RUNNING_MS ? '<span class="admin-badge">Триває</span>' : '';
+  return Number(s.items) >= s.total_items
+    ? '<span class="admin-badge is-ok">Пройдено повністю</span>'
+    : '<span class="admin-badge is-warn">Завершено достроково</span>';
 }
 
 function renderSessions(sessions) {
