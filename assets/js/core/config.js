@@ -11,8 +11,8 @@ const LOCAL = {
 
 // Supabase dashboard → Project Settings → API (fill in when the cloud project is created).
 const PRODUCTION = {
-  supabaseUrl: '',
-  supabaseKey: ''
+  supabaseUrl: 'https://iqlmacxajsiivclxpcgf.supabase.co',
+  supabaseKey: 'sb_publishable_sBxaoOuEZA6HTsPHpZch6A_NXO78wO4'
 };
 
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
