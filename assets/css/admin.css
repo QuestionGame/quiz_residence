@@ -606,6 +606,50 @@
 .is-wrong .admin-attempt-mark { color: #fda4af; background: rgba(244, 63, 94, 0.15); }
 .admin-attempts small { margin-top: 2px; color: #fda4af; }
 
+/* Test attempts in the worker dialog: one expandable row per run of the quiz. */
+.admin-sessions { display: grid; gap: 8px; }
+
+.admin-session {
+  border: 1px solid var(--residence-line);
+  border-radius: 14px;
+  background: #0f121a;
+}
+
+.admin-session summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 11px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-session summary::-webkit-details-marker { display: none; }
+.admin-session summary::before { content: "▸"; color: var(--residence-champagne); transition: transform 160ms ease; }
+.admin-session[open] summary::before { transform: rotate(90deg); }
+.admin-session summary:hover { background: rgba(255, 255, 255, 0.025); border-radius: 14px; }
+
+.admin-session-main { display: grid; flex: 1 1 220px; gap: 2px; min-width: 0; }
+.admin-session-main small { color: var(--residence-muted); font-size: 12px; }
+
+.admin-session-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 13px;
+}
+
+.admin-session-score > span:first-child { display: grid; }
+.admin-session-score small { color: var(--residence-muted); font-size: 11px; }
+
+.admin-session-body {
+  padding: 0 14px 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
 .admin-photo-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

@@ -78,19 +78,86 @@ function describeMistakes(details) {
   });
 }
 
+const renderAnswers = attempts => `<ul class="admin-attempts">${attempts.map(a => `
+      <li class="${a.is_correct ? 'is-right' : 'is-wrong'}">
+        <span class="admin-attempt-mark" aria-label="${a.is_correct ? 'правильно' : 'помилка'}">${a.is_correct ? '✓' : '✕'}</span>
+        <span><strong>${SECTIONS[a.page].icon} ${escapeHtml(a.item_name)}</strong>
+          ${describeMistakes(a.details).map(line => `<small>${escapeHtml(line)}</small>`).join('')}</span>
+        <time datetime="${a.created_at}">${escapeHtml(formatDate(a.created_at))}</time>
+      </li>`).join('')}</ul>`;
+
+/* ------------------------------------------------------- test attempts (quiz_sessions) */
+
+const SESSION_MODES = { test: 'Тест', mistakes: 'Робота над помилками' };
+const STILL_RUNNING_MS = 30 * 60 * 1000; // unfinished and answered within the last 30 min → still in progress
+
+function sessionStatus(s) {
+  if (s.finished_at) return '<span class="admin-badge is-ok">Завершено</span>';
+  const lastAt = new Date(s.last_answer_at || s.started_at).getTime();
+  return Date.now() - lastAt < STILL_RUNNING_MS
+    ? '<span class="admin-badge">Триває</span>'
+    : '<span class="admin-badge is-off">Не завершено</span>';
+}
+
+function renderSessions(sessions) {
+  if (!sessions.length) {
+    return '<p class="admin-muted">Спроб ще немає. Відповіді, дані до появи спроб, — у «Останніх відповідях» нижче.</p>';
+  }
+  return `<div class="admin-sessions">${sessions.map(s => {
+    const answered = Number(s.answered);
+    const correct = Number(s.correct);
+    return `
+    <details class="admin-session" data-session="${s.id}">
+      <summary>
+        <span class="admin-session-main">
+          <strong>${SECTIONS[s.page].icon} ${escapeHtml(SECTIONS[s.page].label)} · ${SESSION_MODES[s.mode] || escapeHtml(s.mode)}</strong>
+          <small><time datetime="${s.started_at}">${escapeHtml(formatDate(s.started_at))}</time></small>
+        </span>
+        <span class="admin-session-score">
+          <span>${correct} з ${answered} правильно${s.mode === 'test' ? `<small>відповіли на ${answered} з ${s.total_items}</small>` : ''}</span>
+          ${accuracyCell(correct, answered)}
+          ${sessionStatus(s)}
+        </span>
+      </summary>
+      <div class="admin-session-body"><p class="admin-muted">Завантаження…</p></div>
+    </details>`;
+  }).join('')}</div>`;
+}
+
+/* A session's answers are loaded when it is opened for the first time. */
+async function loadSessionAnswers(details) {
+  if (details.dataset.loaded) return;
+  details.dataset.loaded = '1';
+  const body = details.querySelector('.admin-session-body');
+  const { data, error } = await supabase.from('quiz_attempts')
+    .select('page, item_name, is_correct, details, created_at')
+    .eq('session_id', details.dataset.session)
+    .order('created_at', { ascending: true });
+  if (error) {
+    delete details.dataset.loaded;
+    body.innerHTML = `<p class="admin-error">${escapeHtml(error.message)}</p>`;
+    return;
+  }
+  body.innerHTML = data.length ? renderAnswers(data) : '<p class="admin-muted">У цій спробі немає збережених відповідей.</p>';
+}
+
 async function openWorker(dialog, user) {
   dialog.querySelector('.admin-dialog-body').innerHTML = '<p class="admin-muted">Завантаження…</p>';
   dialog.querySelector('h2').textContent = user.full_name;
   openDialog(dialog);
 
+  const onlyPage = filters.page === 'all' ? null : filters.page;
   let query = supabase.from('quiz_attempts')
     .select('page, item_id, item_name, is_correct, details, created_at')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false }).limit(500);
-  if (filters.page !== 'all') query = query.eq('page', filters.page);
-  const { data: attempts, error } = await query;
-  if (error) {
-    dialog.querySelector('.admin-dialog-body').innerHTML = `<p class="admin-error">${escapeHtml(error.message)}</p>`;
+  if (onlyPage) query = query.eq('page', onlyPage);
+  const [{ data: attempts, error }, { data: sessions, error: sessionsError }] = await Promise.all([
+    query,
+    supabase.rpc('session_summary', { for_user: user.id, only_page: onlyPage, max_rows: 50 })
+  ]);
+  if (error || sessionsError) {
+    dialog.querySelector('.admin-dialog-body').innerHTML = `<p class="admin-error">${escapeHtml((error || sessionsError).message)}</p>`;
     return;
   }
 
@@ -111,19 +178,22 @@ async function openWorker(dialog, user) {
       <div><span>Відповідей</span><strong>${attempts.length}</strong></div>
       <div><span>Точність</span><strong>${accuracyCell(correct, attempts.length)}</strong></div>
       <div><span>Позицій</span><strong>${perItem.size}</strong></div>
+      <div><span>Спроб</span><strong>${sessions.length}${sessions.length === 50 ? '+' : ''}</strong></div>
     </div>
+    <h3>Спроби</h3>
+    <p class="admin-muted admin-hint">Кожне проходження тесту окремо, найновіші зверху. Натисніть на спробу, щоб побачити її відповіді.</p>
+    ${renderSessions(sessions)}
     <h3>Найчастіші помилки</h3>
     ${problems.length ? `<ul class="admin-problems">${problems.map(p => `
       <li><span>${SECTIONS[p.page].icon} ${escapeHtml(p.name)}</span><span class="admin-muted">${p.wrong} з ${p.total} невірно</span></li>`).join('')}</ul>`
       : '<p class="admin-muted">Помилок немає.</p>'}
     <h3>Останні відповіді</h3>
-    ${attempts.length ? `<ul class="admin-attempts">${attempts.slice(0, 40).map(a => `
-      <li class="${a.is_correct ? 'is-right' : 'is-wrong'}">
-        <span class="admin-attempt-mark" aria-label="${a.is_correct ? 'правильно' : 'помилка'}">${a.is_correct ? '✓' : '✕'}</span>
-        <span><strong>${SECTIONS[a.page].icon} ${escapeHtml(a.item_name)}</strong>
-          ${describeMistakes(a.details).map(line => `<small>${escapeHtml(line)}</small>`).join('')}</span>
-        <time datetime="${a.created_at}">${escapeHtml(formatDate(a.created_at))}</time>
-      </li>`).join('')}</ul>` : '<p class="admin-muted">Відповідей ще немає.</p>'}`;
+    ${attempts.length ? renderAnswers(attempts.slice(0, 40)) : '<p class="admin-muted">Відповідей ще немає.</p>'}`;
+
+  // <details> "toggle" does not bubble, so each attempt gets its own listener.
+  dialog.querySelectorAll('.admin-session').forEach(details => {
+    details.addEventListener('toggle', () => { if (details.open) loadSessionAnswers(details); });
+  });
 }
 
 export async function renderResults(panel) {

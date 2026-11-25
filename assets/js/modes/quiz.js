@@ -3,7 +3,7 @@ import { CONFIG, TEXT, groupLabel, groupOf, state, store } from '../core/context
 import { escapeHtml, formatItemCount, itemImage, shuffle, unique } from '../core/utils.js';
 import { sound } from '../core/sound.js';
 import { updateStatsUI } from './stats.js';
-import { recordAttempt } from '../core/storage.js';
+import { beginSession, finishSession, recordAttempt } from '../core/storage.js';
 
 const formatOption = (question, value) => (question.format ? question.format(value) : value);
 const asArray = value => (Array.isArray(value) ? value : value ? [value] : []);
@@ -83,6 +83,7 @@ export function renderCategoryFilters() {
 
 const mistakeItems = () => store.items.filter(item => state.stats.mistakesSet.has(item.id));
 
+/* Every new test is a new attempt (storage.js → quiz_sessions); the admin sees each one separately. */
 export function initQuiz() {
   let pool = state.mistakesModeActive ? mistakeItems() : [];
   if (!pool.length) {
@@ -90,6 +91,7 @@ export function initQuiz() {
     pool = [...store.items];
   }
   state.quizPool = shuffle(pool);
+  beginSession(state.mistakesModeActive ? 'mistakes' : 'test', pool.length);
   startRound();
 }
 
@@ -99,8 +101,15 @@ export function startQuizForItem(itemId) {
   if (!item) return false;
   setMistakeMode(false);
   state.quizPool = [item, ...shuffle(store.items.filter(entry => entry !== item))];
+  beginSession('test', state.quizPool.length);
   startRound();
   return true;
+}
+
+/* Mistake training: the next lap over the items that are still wrong belongs to the same attempt. */
+function nextMistakeLap() {
+  state.quizPool = shuffle(mistakeItems());
+  startRound();
 }
 
 /* "Тренажер" picker: continue a regular test in progress, otherwise start a new one. */
@@ -410,7 +419,7 @@ export function nextQuizItem() {
   sound.playClick();
   state.currentIndex++;
   if (state.currentIndex < state.quizPool.length) loadQuizQuestion();
-  else if (state.mistakesModeActive && mistakeItems().length) initQuiz();
+  else if (state.mistakesModeActive && mistakeItems().length) nextMistakeLap();
   else showFinish();
   scrollToQuizTop();
 }
@@ -450,6 +459,7 @@ function showFinish() {
   const mistakesLeft = state.stats.mistakesSet.size;
   const [icon, title] = finishHeading(wasMistakeMode, answered.length, share);
   setMistakeMode(false);
+  finishSession();
 
   document.getElementById('quizFinish').innerHTML = `
     <div class="quiz-finish-icon" aria-hidden="true">${icon}</div>
