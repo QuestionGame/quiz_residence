@@ -82,16 +82,41 @@
       outline-offset: 3px;
     }
 
+    /* Fixed header (assets/js/ui/header.js). Its height never changes, so scrolling never re-lays out the page:
+       #headerSpacer holds that height in the flow, and the compact state ([data-compact], an attribute rather
+       than a class so the Tailwind CDN observer does not rescan the page) slides the whole header up by
+       --header-collapse — the brand row and the Каталог / Помилки switch go off-screen, search and chips stay.
+       Only transform and opacity animate (GPU); no backdrop-filter, which repaints on every scrolled frame. */
     .residence-header {
-      position: sticky;
+      position: fixed;
       top: 0;
+      right: 0;
+      left: 0;
       z-index: 40;
+      padding-top: env(safe-area-inset-top, 0px);
       color: var(--residence-text);
-      background: rgba(11, 14, 20, 0.94);
+      background: rgb(11, 14, 20);
       border-bottom: 1px solid var(--residence-line);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-      -webkit-backdrop-filter: blur(20px);
-      backdrop-filter: blur(20px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      transform: translate3d(0, 0, 0);
+      transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      will-change: transform;
+    }
+
+    .residence-header[data-compact] {
+      transform: translate3d(0, calc(-1 * var(--header-collapse, 0px)), 0);
+    }
+
+    /* Off-screen controls leave the tab order once the slide has finished (no per-frame animation here). */
+    .residence-header[data-compact] .residence-header-main,
+    .residence-header[data-compact] .mode-nav {
+      visibility: hidden;
+      transition: visibility 0s linear 240ms;
+    }
+
+    .header-spacer {
+      flex: 0 0 auto;
+      height: 214px; /* replaced by the measured height as soon as the header is rendered */
     }
 
     .residence-header-main,
@@ -104,7 +129,7 @@
     }
 
     .residence-header-main {
-      min-height: 66px;
+      min-height: 60px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -121,16 +146,16 @@
     }
 
     .residence-monogram {
-      width: 42px;
-      height: 42px;
-      flex: 0 0 42px;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
       display: grid;
       place-items: center;
       border: 1px solid rgba(212, 175, 55, 0.7);
       border-radius: 14px 14px 14px 5px;
       color: var(--residence-champagne);
       background: linear-gradient(145deg, rgba(217, 107, 67, 0.2), rgba(20, 23, 33, 0.95));
-      font: 600 23px/1 Cinzel, Georgia, serif;
+      font: 600 22px/1 Cinzel, Georgia, serif;
     }
 
     .residence-brand-copy {
@@ -170,22 +195,32 @@
       white-space: nowrap;
     }
 
+    /* Phones: the short section name ("Кухня") instead of "STAFF EDITION" + the long subtitle,
+       so "Residence" is never cut off next to the status buttons. */
+    .residence-eyebrow,
+    .brand-subtitle-full {
+      display: none;
+    }
+
+    .brand-subtitle-short {
+      color: var(--residence-copper-light);
+      font-weight: 600;
+    }
+
     .residence-status {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       flex: 0 0 auto;
     }
 
-    .status-pill,
+    /* Streak and accuracy share one pill. */
+    .status-group,
     .sound-button {
-      min-width: 44px;
-      min-height: 44px;
+      min-height: 42px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 0 10px;
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 14px;
       color: var(--residence-text);
@@ -194,24 +229,43 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .status-pill:first-child {
+    .status-group {
+      gap: 9px;
+      padding: 0 11px;
+    }
+
+    .status-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .status-item + .status-item {
+      padding-left: 9px;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .status-streak {
       color: var(--residence-champagne);
     }
 
+    /* On phones the sound toggle lives in the account sheet; the header button appears from 560px. */
     .sound-button {
-      width: 44px;
+      width: 42px;
+      display: none;
       padding: 0;
       color: var(--residence-copper-light);
       cursor: pointer;
-      font-size: 22px;
+      font-size: 20px;
     }
 
     .residence-search-area {
-      padding: 4px 0 10px;
+      padding: 0;
     }
 
     .search-field {
-      min-height: 52px;
+      min-height: 48px;
       display: flex;
       align-items: center;
       gap: 11px;
@@ -235,12 +289,13 @@
     .search-field input {
       width: 100%;
       min-width: 0;
-      min-height: 48px;
+      min-height: 46px;
       border: 0;
       outline: 0;
       color: var(--residence-text);
       background: transparent;
-      font-size: 15px;
+      font-size: 16px; /* 16px+ keeps iOS Safari from zooming in on focus */
+      text-overflow: ellipsis;
     }
 
     .search-field input::placeholder {
@@ -260,14 +315,14 @@
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 10px 1px 3px;
-      scroll-snap-type: x mandatory;
+      padding: 10px 28px 3px 1px;
+      scroll-snap-type: x proximity;
       overscroll-behavior-inline: contain;
       -webkit-overflow-scrolling: touch;
     }
 
     .category-chip {
-      min-height: 42px;
+      min-height: 38px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -296,16 +351,16 @@
       background: rgba(217, 107, 67, 0.17);
     }
 
-    /* "Каталог" / "Помилки": two equal full-width buttons under the search field. */
+    /* "Каталог" / "Помилки": two equal full-width buttons under the brand row (they slide away with it). */
     .mode-nav {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      padding: 0 0 2px;
+      padding: 0 0 10px;
     }
 
     .mode-tab {
-      min-height: 48px;
+      min-height: 42px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -346,8 +401,21 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* The right edge fades out, hinting that the chips scroll sideways (a static overlay: cheaper than a mask). */
     .residence-chips-area {
+      position: relative;
       padding: 0 0 8px;
+    }
+
+    .residence-chips-area::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 32px;
+      background: linear-gradient(90deg, rgba(11, 14, 20, 0), rgb(11, 14, 20));
+      pointer-events: none;
     }
 
     /* Trainer picker (assets/js/trainer-picker.js) — reuses the .item-sheet shell. */
@@ -441,7 +509,7 @@
     }
 
     .residence-main {
-      padding-top: 21px;
+      padding-top: 18px;
       padding-bottom: 26px;
     }
 
@@ -637,10 +705,9 @@
       padding: 6px 7px;
       border: 1px solid rgba(212, 175, 55, 0.28);
       border-radius: 23px;
-      background: rgba(20, 23, 33, 0.94);
+      background: rgb(20, 23, 33); /* opaque instead of backdrop-filter: blur, which repaints on every scrolled frame */
       box-shadow: 0 13px 36px rgba(0, 0, 0, 0.48), inset 0 1px rgba(255, 255, 255, 0.055);
-      -webkit-backdrop-filter: blur(24px);
-      backdrop-filter: blur(24px);
+      transform: translateZ(0);
     }
 
     .bottom-nav-item {
@@ -1132,6 +1199,19 @@
     }
 
     @media (min-width: 560px) {
+      .residence-eyebrow,
+      .brand-subtitle-full {
+        display: inline;
+      }
+
+      .brand-subtitle-short {
+        display: none;
+      }
+
+      .sound-button {
+        display: inline-flex;
+      }
+
       .catalog-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
@@ -1541,6 +1621,12 @@
       width: 22px;
       color: var(--residence-champagne);
       text-align: center;
+    }
+
+    .account-action span[data-sound-label] {
+      width: auto;
+      color: inherit;
+      text-align: left;
     }
 
     .account-signout {

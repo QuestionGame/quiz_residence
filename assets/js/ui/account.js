@@ -17,6 +17,8 @@ export function renderAccountButton() {
   return `<button type="button" class="account-button" data-action="openAccount" aria-haspopup="dialog" aria-label="Обліковий запис: ${escapeHtml(name)}">${escapeHtml(initials(name))}</button>`;
 }
 
+const SOUND_ROW = '<button type="button" class="account-action account-sound" data-action="toggleSound"><span data-sound-icon aria-hidden="true">♪</span><span data-sound-label>Звук увімкнено</span></button>';
+
 const sheetShell = (head, actions) => `
   <div id="accountSheet" class="item-sheet-root" aria-hidden="true">
     <button class="item-sheet-backdrop" data-action="closeAccount" aria-label="Закрити"></button>
@@ -26,7 +28,7 @@ const sheetShell = (head, actions) => `
         <button type="button" data-action="closeAccount" class="sheet-close" aria-label="Закрити">✕</button>
       </div>
       ${head}
-      <div class="account-actions">${actions}</div>
+      <div class="account-actions">${SOUND_ROW}${actions}</div>
     </section>
   </div>`;
 

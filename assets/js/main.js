@@ -6,7 +6,7 @@ import { loadItems } from './core/data.js';
 import { sound } from './core/sound.js';
 import { loadStats, resetMistakes } from './core/storage.js';
 import { renderLayout } from './ui/layout.js';
-import { TAB_ACTIVE, TAB_IDLE } from './ui/header.js';
+import { TAB_ACTIVE, TAB_IDLE, bindHeaderScroll } from './ui/header.js';
 import { checkQuizAnswer, initQuiz, nextQuizItem, prevQuizItem, renderCategoryFilters, restartQuiz, resumeOrRestartQuiz, setMistakeMode, startQuizForItem } from './modes/quiz.js';
 import { updateStatsUI } from './modes/stats.js';
 import { renderFlashcards } from './modes/flashcards.js';
@@ -79,8 +79,23 @@ function selectCategoryChip(chip) {
 /* Guest → login.html, then back to the same section (and straight into the quiz if it was open). */
 const goToLogin = () => location.assign(loginHref({ hash: currentMode === 'quiz' ? QUIZ_HASH : '' }));
 
+/* Sound on / off: the header button (wider screens) and the row in the account sheet; remembered in this browser. */
+const SOUND_KEY = 'residence-sound-muted';
+
+function renderSoundState() {
+  document.querySelectorAll('[data-sound-icon]').forEach(icon => { icon.textContent = sound.muted ? '🔇' : '♪'; });
+  document.querySelectorAll('[data-sound-label]').forEach(label => { label.textContent = sound.muted ? 'Звук вимкнено' : 'Звук увімкнено'; });
+}
+
+function toggleSound() {
+  sound.muted = !sound.muted;
+  try { localStorage.setItem(SOUND_KEY, sound.muted ? '1' : '0'); } catch { /* private mode: not remembered */ }
+  renderSoundState();
+}
+
 const ACTIONS = {
   goToLogin,
+  toggleSound,
   skipQuizItem: nextQuizItem,
   prevQuizItem,
   checkQuizAnswer,
@@ -121,11 +136,6 @@ function bindEvents() {
     if (currentMode !== 'flashcards') switchMode('flashcards', false);
     else renderFlashcards();
   });
-
-  document.getElementById('soundToggleBtn').addEventListener('click', () => {
-    sound.muted = !sound.muted;
-    document.getElementById('soundIcon').textContent = sound.muted ? '🔇' : '♪';
-  });
 }
 
 /* -------------------------------------------------------------- start */
@@ -137,6 +147,9 @@ async function initializeApp() {
 
   renderLayout();
   bindEvents();
+  bindHeaderScroll();
+  try { sound.muted = localStorage.getItem(SOUND_KEY) === '1'; } catch { /* storage unavailable */ }
+  renderSoundState();
   try {
     store.items = await loadItems(PAGE_ID);
     if (!store.items.length) throw new Error('у цьому розділі ще немає позицій');
