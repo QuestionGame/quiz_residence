@@ -98,11 +98,13 @@ function renderMissing(report) {
 function renderFresh(report) {
   const fresh = report.fresh.length ? `
     <h3>Нові страви в ChoiceQR <span class="admin-count">${report.fresh.length}</span></h3>
-    <p class="admin-muted">Їх ще немає в тренажері. «Створити позицію» відкриє форму з назвою, ціною й описом з ChoiceQR — відповіді для тесту заповніть самі. Або позначте «Не додавати в тренажер», щоб страва більше тут не з’являлася.</p>
+    <p class="admin-muted">Їх ще немає в тренажері (або позиція є, але не прив’язана до ChoiceQR — тоді «Прив’язати», щоб не створити її вдруге). «Створити позицію» відкриє форму з назвою, ціною й описом з ChoiceQR — відповіді для тесту заповніть самі. Або позначте «Не додавати в тренажер», щоб страва більше тут не з’являлася.</p>
     <ul class="admin-fresh">${report.fresh.map(item => `
-      <li><span><strong>${escapeHtml(item.name)}</strong><small class="admin-muted">${escapeHtml(freshMeta(item))}</small></span>
+      <li><span><strong>${escapeHtml(item.name)}</strong><small class="admin-muted">${escapeHtml(freshMeta(item))}</small>
+        ${item.twin ? `<small>Схоже, це вже є в тренажері без прив’язки: ${SECTION[item.twin.page].icon} ${escapeHtml(item.twin.name)}</small>` : ''}</span>
         <span class="admin-fresh-actions">
-          <button type="button" class="admin-button" data-create="${escapeHtml(item.key)}">Створити позицію</button>
+          ${item.twin ? `<button type="button" class="admin-button" data-link="${escapeHtml(item.key)}">Прив’язати до «${escapeHtml(item.twin.name)}»</button>` : ''}
+          <button type="button" class="admin-button${item.twin ? ' is-ghost' : ''}" data-create="${escapeHtml(item.key)}">Створити позицію</button>
           <button type="button" class="admin-button is-ghost" data-ignore="${escapeHtml(item.key)}">Не додавати в тренажер</button>
         </span></li>`).join('')}</ul>` : '';
   const ignored = report.ignored.length ? `
@@ -124,7 +126,8 @@ function renderReport(report) {
       <div><span>Змін опису</span><strong>${report.descriptions.length}</strong></div>
       <div><span>Нових фото</span><strong>${report.photos.length}</strong></div>
     </div>
-    ${report.applied ? '<p class="admin-success">Зміни застосовано.</p>' : nothing ? '<p class="admin-success">Ціни, описи й фото вже актуальні.</p>' : '<p class="admin-muted">Це попередній перегляд: нічого ще не змінено.</p>'}
+    ${report.photosLeft ? `<p class="admin-error">Зміни збережено, але ${report.photosLeft} фото не встигли завантажитись — натисніть «Застосувати» ще раз.</p>`
+      : report.applied ? '<p class="admin-success">Зміни застосовано.</p>' : nothing ? '<p class="admin-success">Ціни, описи й фото вже актуальні.</p>' : '<p class="admin-muted">Це попередній перегляд: нічого ще не змінено.</p>'}
     ${report.errors.length ? `<div class="admin-error"><strong>Помилки:</strong><ul>${report.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div>` : ''}
     ${changeTable(report.prices, 'Ціни')}
     ${changeTable(report.volumes, 'Порції')}
@@ -178,16 +181,56 @@ export async function renderSync(panel) {
   const redrawFresh = () => { panel.querySelector('#syncFresh').innerHTML = renderFresh(lastReport); };
   const redrawMissing = () => { panel.querySelector('#syncMissing').innerHTML = renderMissing(lastReport); };
 
+  /* «Застосувати»: the server saves every item as soon as it is done and stops starting photos before its time limit;
+     photos left over are reported as photosLeft, so this repeats the call while they keep getting fewer. */
+  async function applyAll() {
+    const passes = [];
+    let left = Infinity;
+    for (;;) {
+      const result = await apiFetch('sync-choiceqr', { method: 'POST', body: { apply: true } });
+      passes.push(result);
+      if (!result.photosLeft || result.photosLeft >= left) break;
+      left = result.photosLeft;
+      applyButton.textContent = `Застосування… ще ${left} фото`;
+    }
+    // Text changes are all written by the first pass; later passes only add photos and their errors.
+    const [first] = passes;
+    const last = passes[passes.length - 1];
+    return { ...last, prices: first.prices, volumes: first.volumes, descriptions: first.descriptions, photos: first.photos, errors: passes.flatMap(p => p.errors) };
+  }
+
   async function run(apply, button) {
+    // One request at a time: a check started during «Застосувати» would show a report that is already out of date.
+    checkButton.disabled = applyButton.disabled = true;
+    let canApply = false;
     try {
-      const result = await withBusy(button, apply ? 'Застосування…' : 'Перевірка…', () => apiFetch('sync-choiceqr', { method: 'POST', body: { apply } }));
+      const result = await withBusy(button, apply ? 'Застосування…' : 'Перевірка…',
+        () => (apply ? applyAll() : apiFetch('sync-choiceqr', { method: 'POST', body: { apply: false } })));
       lastReport = result;
       report.innerHTML = renderReport(result);
-      const hasChanges = result.prices.length || result.volumes.length || result.descriptions.length || result.photos.length;
-      applyButton.disabled = apply || !hasChanges;
-      if (apply) toast('Дані з ChoiceQR оновлено');
+      if (apply) toast(result.photosLeft ? 'Зміни збережено, частину фото — ні' : 'Дані з ChoiceQR оновлено');
+      canApply = apply ? result.photosLeft > 0
+        : Boolean(result.prices.length || result.volumes.length || result.descriptions.length || result.photos.length);
     } catch (error) {
-      report.innerHTML = `<p class="admin-error">${escapeHtml(error.message)}</p>`;
+      report.innerHTML = `<p class="admin-error">${escapeHtml(error.message)}${apply ? ' Частину змін могло бути вже збережено — натисніть «Перевірити зміни».' : ''}</p>`;
+    } finally {
+      checkButton.disabled = false;
+      applyButton.disabled = !canApply;
+    }
+  }
+
+  /* «Прив’язати»: the existing item gets the dish's ChoiceQR link; the check then shows its price, description and photo. */
+  async function linkTwin(button, dish) {
+    try {
+      await withBusy(button, 'Прив’язування…', async () => {
+        const { error } = await supabase.from('menu_items').update({ choiceqr_name: dish.key })
+          .eq('page', dish.twin.page).eq('id', dish.twin.id).is('choiceqr_name', null).select('id').single();
+        if (error) throw new Error(error.message);
+      });
+      toast(`«${dish.twin.name}» прив’язано до ChoiceQR`);
+      await run(false, checkButton);
+    } catch (error) {
+      toast(`Не вдалося прив’язати: ${error.message}`, 'error');
     }
   }
 
@@ -283,6 +326,8 @@ export async function renderSync(panel) {
     if (ignore) return toggleIgnored(ignore, ignore.dataset.ignore, true);
     const restore = event.target.closest('[data-restore]');
     if (restore) return toggleIgnored(restore, restore.dataset.restore, false);
+    const link = event.target.closest('[data-link]');
+    if (link) return linkTwin(link, lastReport.fresh.find(f => f.key === link.dataset.link));
     const create = event.target.closest('[data-create]');
     if (create) {
       requestNewItem(await draftFor(lastReport.fresh.find(f => f.key === create.dataset.create)));

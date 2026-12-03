@@ -7,7 +7,7 @@
 // (menu_items.choiceqr_name) — wines included (their sommelier notes are never changed).
 import { createHash } from 'node:crypto';
 import { HttpError, adminClient, handle, readJson, requireAdmin } from '../lib/server.mjs';
-import { choiceqrKey, cleanDescription, fetchChoiceqrMenu, formatPrice, formatVolume, indexChoiceqrItems, isPricePerHundred } from '../lib/choiceqr.mjs';
+import { choiceqrKey, cleanDescription, fetchChoiceqrMenu, formatPrice, formatVolume, isPricePerHundred, linkDishes, unlinkedTwin } from '../lib/choiceqr.mjs';
 
 export const config = { maxDuration: 60 };
 
@@ -22,6 +22,12 @@ const DESCRIPTION_PAGES = new Set(['wine', 'bar', 'cocktails', 'menu']);
 // Photos taken from ChoiceQR: same sizes as the rest of the project (originals up to 1024 px, catalog thumbnails 480 px).
 const PHOTO_MAX_SIDE = 1024;
 const THUMB_WIDTH = 480;
+// «Застосувати» must finish inside the function's time limit (maxDuration above), or Vercel cuts it off mid-way.
+// Photos are the slow part (download → resize → two uploads): several are processed at once, each item is saved as
+// soon as it is done, and no new photo starts after the budget — the rest is reported as photosLeft and the admin
+// panel calls «Застосувати» again for them.
+const APPLY_BUDGET_MS = 40_000;
+const PARALLEL = 6;
 const PRICE_AMOUNT = /\d(?:[\d\s]*\d)?(?=\s*₴)/; // "2 900 ₴ (750 мл)" → "2 900" (ends with a digit: the space before ₴ stays)
 
 /* The new price text, or null when nothing changes.
@@ -78,18 +84,34 @@ async function loadChoiceqrMenu() {
   }
 }
 
+/* Runs worker(item) for every item, at most `limit` at a time. */
+async function eachLimit(list, limit, worker) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, async () => {
+    while (next < list.length) await worker(list[next++]);
+  }));
+}
+
+const pageOfSection = section => ({ 'ВИНО': 'wine', 'БАР': 'bar', 'КОКТЕЙЛІ': 'cocktails' })[choiceqrKey(section)] || 'menu';
+
+async function linkedRows(db) {
+  const { data, error } = await db.from('menu_items')
+    .select('page, id, name, data, choiceqr_name').order('page').order('sort_order');
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 /* POST { photoFor: { page, id } }: right after an item is saved with a ChoiceQR link (e.g. «Створити позицію»),
    copies its ChoiceQR photo to Storage at once instead of waiting for the next «Застосувати».
    The photo is looked up by the item's own choiceqr_name, so the browser never chooses the URL. */
 async function importPhoto(db, { page, id } = {}) {
   if (typeof page !== 'string' || typeof id !== 'string') throw new HttpError(400, 'Не вказано позицію');
-  const { data: row, error } = await db.from('menu_items')
-    .select('page, id, data, choiceqr_name').eq('page', page).eq('id', id).maybeSingle();
-  if (error) throw new Error(error.message);
+  const [dishes, rows] = await Promise.all([loadChoiceqrMenu(), linkedRows(db)]);
+  const row = rows.find(r => r.page === page && r.id === id);
   if (!row) throw new HttpError(404, 'Позицію не знайдено');
   if (!row.choiceqr_name) throw new HttpError(400, 'Позиція не прив’язана до ChoiceQR');
 
-  const source = indexChoiceqrItems(await loadChoiceqrMenu()).get(choiceqrKey(row.choiceqr_name));
+  const source = linkDishes(rows.filter(r => r.choiceqr_name), dishes).get(row);
   if (!source) throw new HttpError(404, `У ChoiceQR немає страви «${row.choiceqr_name}»`);
   if (!source.photo) return { image: row.data.image || null };
   if (source.photo === row.data.choiceqrPhoto) return { image: row.data.image };
@@ -109,86 +131,80 @@ async function importPhoto(db, { page, id } = {}) {
   return { image };
 }
 
+/* Text changes (price, portion, menu description) of one linked item → { data, changed }; fills the report. */
+function textChanges(row, source, report) {
+  const data = { ...row.data };
+  let changed = false;
+  const priceField = row.page === 'wine' ? 'priceHint' : 'price';
+  const price = priceUpdate(row.page, data[priceField], source);
+  if (price) {
+    report.prices.push({ page: row.page, id: row.id, name: row.name, from: data[priceField] || '—', to: price });
+    data[priceField] = price;
+    changed = true;
+  }
+  if (VOLUME_PAGES.has(row.page)) {
+    const volume = isPricePerHundred(source.description) ? '' : formatVolume(source.volume);
+    if (volume && volume !== data.volume) {
+      report.volumes.push({ page: row.page, id: row.id, name: row.name, from: data.volume || '—', to: volume });
+      data.volume = volume;
+      changed = true;
+    }
+  }
+  if (DESCRIPTION_PAGES.has(row.page)) {
+    // An empty ChoiceQR description never wipes ours (some items have a description written by hand).
+    const description = cleanDescription(source.description);
+    if (description && description !== data.notes) {
+      report.descriptions.push({ page: row.page, id: row.id, name: row.name, from: data.notes || '—', to: description });
+      data.notes = description;
+      changed = true;
+    }
+  }
+  return { data, changed };
+}
+
 async function sync(req) {
+  const deadline = Date.now() + APPLY_BUDGET_MS;
   await requireAdmin(req);
   const { apply = false, photoFor } = await readJson(req);
   const db = adminClient();
   if (photoFor) return importPhoto(db, photoFor);
 
-  const choiceqrItems = await loadChoiceqrMenu();
-  const index = indexChoiceqrItems(choiceqrItems);
+  const [choiceqrItems, allRows, ignoredResult] = await Promise.all([
+    loadChoiceqrMenu(),
+    linkedRows(db),
+    db.from('choiceqr_ignored').select('key, name, section, category').order('name')
+  ]);
+  if (ignoredResult.error) throw new Error(ignoredResult.error.message);
+  const rows = allRows.filter(row => row.choiceqr_name);
+  const links = linkDishes(rows, choiceqrItems);
 
-  const { data: rows, error } = await db.from('menu_items')
-    .select('page, id, name, data, choiceqr_name')
-    .not('choiceqr_name', 'is', null);
-  if (error) throw new Error(error.message);
-
-  const report = { applied: Boolean(apply), checked: rows.length, prices: [], volumes: [], descriptions: [], photos: [], missing: [], fresh: [], ignored: [], errors: [] };
-  const linked = new Set();
-  const updates = [];
-
+  const report = { applied: Boolean(apply), checked: rows.length, prices: [], volumes: [], descriptions: [], photos: [], photosLeft: 0, missing: [], fresh: [], ignored: ignoredResult.data, errors: [] };
+  const work = [];
   for (const row of rows) {
-    const source = index.get(choiceqrKey(row.choiceqr_name));
+    const source = links.get(row);
     if (!source) {
       report.missing.push({ page: row.page, id: row.id, name: row.name, choiceqrName: row.choiceqr_name, image: row.data.image || '', thumb: row.data.thumb || '' });
       continue;
     }
-    linked.add(source);
-    const data = { ...row.data };
-    let changed = false;
-
-    const priceField = row.page === 'wine' ? 'priceHint' : 'price';
-    const price = priceUpdate(row.page, data[priceField], source);
-    if (price) {
-      report.prices.push({ page: row.page, id: row.id, name: row.name, from: data[priceField] || '—', to: price });
-      data[priceField] = price;
-      changed = true;
-    }
-    if (VOLUME_PAGES.has(row.page)) {
-      const volume = isPricePerHundred(source.description) ? '' : formatVolume(source.volume);
-      if (volume && volume !== data.volume) {
-        report.volumes.push({ page: row.page, id: row.id, name: row.name, from: data.volume || '—', to: volume });
-        data.volume = volume;
-        changed = true;
-      }
-    }
-    if (DESCRIPTION_PAGES.has(row.page)) {
-      // An empty ChoiceQR description never wipes ours (some items have a description written by hand).
-      const description = cleanDescription(source.description);
-      if (description && description !== data.notes) {
-        report.descriptions.push({ page: row.page, id: row.id, name: row.name, from: data.notes || '—', to: description });
-        data.notes = description;
-        changed = true;
-      }
-    }
-    if (source.photo && source.photo !== data.choiceqrPhoto) {
-      report.photos.push({ page: row.page, id: row.id, name: row.name, url: source.photo });
-      if (apply) {
-        try {
-          const { image, thumb } = await uploadPhoto(db, row.page, row.id, source.photo);
-          data.image = image;
-          if (thumb) data.thumb = thumb; else delete data.thumb; // never keep the previous photo's thumbnail
-          data.choiceqrPhoto = source.photo;
-          changed = true;
-        } catch (uploadError) {
-          report.errors.push(`${row.name}: ${uploadError.message}`);
-        }
-      }
-    }
-    if (changed) updates.push({ page: row.page, id: row.id, data });
+    const { data, changed } = textChanges(row, source, report);
+    const photo = source.photo && source.photo !== data.choiceqrPhoto ? source.photo : null;
+    if (photo) report.photos.push({ page: row.page, id: row.id, name: row.name, url: photo });
+    if (changed || photo) work.push({ row, data, changed, photo });
   }
 
   // New ChoiceQR dishes, minus the ones the admin marked «Не додавати в тренажер» (table choiceqr_ignored).
-  const { data: ignoredRows, error: ignoredError } = await db.from('choiceqr_ignored').select('key, name, section, category').order('name');
-  if (ignoredError) throw new Error(ignoredError.message);
-  report.ignored = ignoredRows;
-  const ignored = new Set(ignoredRows.map(row => row.key));
+  // A dish that looks like an existing item without a ChoiceQR link comes with that item (`twin`): the admin
+  // links it instead of creating the same position twice.
+  const ignored = new Set(report.ignored.map(row => row.key));
   const tracked = new Set(TRACKED_SECTIONS);
+  const linked = new Set(links.values());
+  const unlinked = allRows.filter(row => !row.choiceqr_name);
   report.fresh = choiceqrItems
     .filter(item => tracked.has(choiceqrKey(item.section)) && !linked.has(item))
     .map(item => {
       // Price, portion and description are sent too: «Створити позицію» pre-fills the new item's form with them.
       const perHundred = isPricePerHundred(item.description);
+      const twin = unlinkedTwin(item, pageOfSection(item.section), unlinked);
       return {
         key: `${choiceqrKey(item.category)}|${choiceqrKey(item.name)}`,
         section: item.section,
@@ -197,17 +213,37 @@ async function sync(req) {
         price: formatPrice(item.price, perHundred),
         volume: perHundred ? '' : formatVolume(item.volume),
         description: cleanDescription(item.description),
-        photo: item.photo || ''
+        photo: item.photo || '',
+        twin: twin ? { page: twin.page, id: twin.id, name: twin.name } : null
       };
     })
     .filter(item => !ignored.has(item.key));
 
-  if (apply) {
-    for (const update of updates) {
-      const { error: updateError } = await db.from('menu_items').update({ data: update.data }).eq('page', update.page).eq('id', update.id);
-      if (updateError) report.errors.push(`${update.data.name}: ${updateError.message}`);
+  if (!apply) return report;
+
+  let photosStarted = 0;
+  await eachLimit(work, PARALLEL, async ({ row, data, changed, photo }) => {
+    // The first batch always goes, so every call makes progress even when ChoiceQR itself was slow to load.
+    if (photo && photosStarted >= PARALLEL && Date.now() > deadline) {
+      report.photosLeft++;
+      photo = null;
     }
-  }
+    if (photo) photosStarted++;
+    if (photo) {
+      try {
+        const { image, thumb } = await uploadPhoto(db, row.page, row.id, photo);
+        data.image = image;
+        if (thumb) data.thumb = thumb; else delete data.thumb; // never keep the previous photo's thumbnail
+        data.choiceqrPhoto = photo;
+        changed = true;
+      } catch (uploadError) {
+        report.errors.push(`${row.name}: ${uploadError.message}`);
+      }
+    }
+    if (!changed) return;
+    const { error: updateError } = await db.from('menu_items').update({ data }).eq('page', row.page).eq('id', row.id);
+    if (updateError) report.errors.push(`${row.name}: ${updateError.message}`);
+  });
   return report;
 }
 
