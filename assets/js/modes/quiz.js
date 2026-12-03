@@ -180,7 +180,7 @@ function loadQuizQuestion() {
   document.getElementById('quizItemName').textContent = item.name;
   document.getElementById('quizItemImage').innerHTML = itemImage(item,
     'h-full w-full object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.6)] rounded-2xl',
-    'h-full w-full');
+    'h-full w-full', { priority: true });
 
   document.getElementById('quizResultPanel').classList.add('hidden');
   const isLast = state.currentIndex === total - 1 && !state.mistakesModeActive;
@@ -398,6 +398,9 @@ export function checkQuizAnswer() {
   if (!item || state.answerChecked || !allAnswered()) return;
   if (store.profile?.answer_assist) pickCorrectAnswers(item);
   state.answerChecked = true;
+  // The user is taking the test: warm the cache with the next question's photo while they read the answer.
+  const upcoming = state.quizPool[state.currentIndex + 1];
+  if (upcoming?.image) new Image().src = upcoming.image;
 
   const { isAllCorrect, details } = showVerdict(item);
   Object.assign(state.history[state.currentIndex], {

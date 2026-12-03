@@ -1,5 +1,6 @@
 /* Small shared helpers. */
 import { CONFIG } from './context.js';
+import { thumbOf } from './images.js';
 
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -32,9 +33,16 @@ export function formatItemCount(count) {
 }
 
 /* Item photo, or the page's emoji placeholder when there is no photo. */
-export function itemImage(item, className, placeholderClass) {
+/* <img> for an item. size 'thumb' → the catalog-size copy (falls back to the original if it is missing).
+   priority → the main photo of a screen (quiz, opened card): high fetch priority once it is shown. It stays
+   lazy, so a photo inside a hidden section (the quiz while the catalog is open) is not downloaded at all. */
+export function itemImage(item, className, placeholderClass, { size = 'full', priority = false } = {}) {
   if (item.image) {
-    return `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="${className}" loading="lazy">`;
+    const thumb = size === 'thumb' ? thumbOf(item) : null;
+    const src = thumb || item.image;
+    const fallback = thumb ? ` data-full="${escapeHtml(item.image)}" onerror="this.onerror=null;this.src=this.dataset.full"` : '';
+    const fetchPriority = priority ? ' fetchpriority="high"' : '';
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}" class="${className}" loading="lazy"${fetchPriority} decoding="async"${fallback}>`;
   }
   return `<div class="${placeholderClass} flex items-center justify-center text-6xl opacity-60" aria-hidden="true">${CONFIG.placeholderIcon}</div>`;
 }

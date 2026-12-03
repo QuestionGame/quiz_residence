@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Мій профіль | Residence Trainer</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍷</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Self-hosted fonts (scripts/fetch_fonts.mjs). Not preloaded on purpose: measured, preloading them delayed the first paint. -->
+  <link rel="stylesheet" href="./assets/css/fonts.css">
   <link rel="stylesheet" href="./assets/css/styles.css">
 </head>
 <body class="auth-body profile-body">
@@ -75,6 +74,11 @@
     <button id="profileSignOut" type="button" class="account-action account-signout profile-signout"><span aria-hidden="true">↪</span>Вийти</button>
   </main>
 
+  <!-- modulepreload:start -->
+  <link rel="modulepreload" href="./assets/js/vendor/supabase.js">
+  <link rel="modulepreload" href="./assets/js/core/auth.js">
+  <link rel="modulepreload" href="./assets/js/core/config.js">
+  <!-- modulepreload:end -->
   <script type="module" src="./assets/js/profile.js"></script>
 </body>
 </html>

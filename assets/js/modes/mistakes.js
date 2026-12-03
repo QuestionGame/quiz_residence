@@ -27,7 +27,7 @@ export function renderMistakesList() {
     return `
     <div class="bg-[#131722] border border-rose-500/30 rounded-2xl p-5 flex items-center gap-4">
       <div class="w-20 h-24 flex-shrink-0">
-        ${itemImage(item, 'h-full w-full object-contain rounded-lg', 'h-full w-full text-4xl')}
+        ${itemImage(item, 'h-full w-full object-contain rounded-lg', 'h-full w-full text-4xl', { size: 'thumb' })}
       </div>
       <div class="flex-1 min-w-0">
         <span class="text-[10px] text-rose-400 font-mono uppercase">${escapeHtml(groupLabel(groupOf(item)))}</span>

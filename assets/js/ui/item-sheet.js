@@ -80,7 +80,7 @@ function renderPairings(item) {
       <p class="pairing-reason">${escapeHtml(profile.reason)}</p>
       <div class="pairing-list">${wines.map(wine => `
         <a class="pairing-item" href="./index.html" aria-label="Перейти до вина ${escapeHtml(wine.name)}">
-          ${itemImage(wine, 'pairing-image', 'pairing-image pairing-image-empty')}
+          ${itemImage(wine, 'pairing-image', 'pairing-image pairing-image-empty', { size: 'thumb' })}
           <span><strong>${escapeHtml(wine.name)}</strong><small>${escapeHtml(wine.classificationGeneral)} · ${escapeHtml(wine.grapes)}</small></span>
           <span class="pairing-arrow" aria-hidden="true">↗</span>
         </a>`).join('')}</div>
@@ -102,14 +102,18 @@ export function openItemSheet(itemId, trigger) {
   const notes = CONFIG.notes(item);
   // Wine / bar / cocktails: the tasting note is the lead. Kitchen: the menu description goes in its own section.
   const lead = PAGE_ID !== 'menu' && notes ? `<p class="sheet-lead">${escapeHtml(notes)}</p>` : '';
-  const menuNotes = PAGE_ID === 'menu' && notes
-    ? `<section class="sheet-section"><div class="sheet-section-heading"><span class="section-kicker">SERVICE NOTES</span><h3>Опис і подача з меню</h3></div><p class="sheet-service-notes">${escapeHtml(notes)}</p></section>`
+  // Description from the restaurant menu (ChoiceQR): the kitchen's main text; for wine a separate field,
+  // shown under the sommelier notes (the lead) — the sync updates it, the sommelier notes stay as written.
+  const menuText = PAGE_ID === 'menu' ? notes : PAGE_ID === 'wine' ? item.notes : '';
+  const menuHeading = PAGE_ID === 'menu' ? 'Опис і подача з меню' : 'Опис з меню';
+  const menuNotes = menuText
+    ? `<section class="sheet-section"><div class="sheet-section-heading"><span class="section-kicker">SERVICE NOTES</span><h3>${menuHeading}</h3></div><p class="sheet-service-notes">${escapeHtml(menuText)}</p></section>`
     : '';
 
   root.dataset.itemId = item.id;
   // Full-bleed 16:10 photo at the top of the sheet (none for items without a photo).
   const media = document.getElementById('sheetMedia');
-  media.innerHTML = item.image ? itemImage(item, 'sheet-media-image', 'sheet-media-image') : '';
+  media.innerHTML = item.image ? itemImage(item, 'sheet-media-image', 'sheet-media-image', { priority: true }) : '';
   media.hidden = !item.image;
   dialog.classList.toggle('has-media', Boolean(item.image));
 

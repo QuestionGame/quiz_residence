@@ -580,11 +580,9 @@
 
 .admin-problems,
 .admin-attempts,
-.admin-plain,
 .admin-photo-list { margin: 0; padding: 0; list-style: none; }
 
-.admin-problems li,
-.admin-plain li {
+.admin-problems li {
   display: flex;
   justify-content: space-between;
   gap: 12px;

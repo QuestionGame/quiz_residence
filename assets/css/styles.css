@@ -682,6 +682,11 @@
       white-space: nowrap;
     }
 
+    /* Cards filtered out by search / category (modes/flashcards.js) */
+    .menu-card[hidden] {
+      display: none !important;
+    }
+
     .menu-card.no-image {
       grid-template-columns: minmax(0, 1fr);
       min-height: 116px;
