@@ -2,8 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci --ignore-scripts",
   "buildCommand": "npm run build:deploy",
+  "outputDirectory": ".",
   "routes": [
-    { "src": "/(data|scripts|supabase|lib)(/.*)?", "status": 404 },
+    { "src": "/(data|scripts|supabase|lib|node_modules)(/.*)?", "status": 404 },
+    { "src": "/(package\\.json|package-lock\\.json|vercel\\.json)", "status": 404 },
     { "src": "/(tailwind\\.config\\.cjs|assets/css/tailwind\\.src\\.css)", "status": 404 },
     { "src": "/assets/fonts/(.*)", "headers": { "Cache-Control": "public, max-age=31536000, immutable" }, "continue": true },
     { "src": "/assets/(img|js/vendor)/(.*)", "headers": { "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" }, "continue": true },
