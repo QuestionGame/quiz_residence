@@ -5,18 +5,28 @@
   "description": "Staff trainer for the Residence restaurant: catalog, quizzes, mistakes bank, admin panel.",
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
+    "build": "npm run build:css",
+    "build:deploy": "node -e \"if(!process.env.VERCEL){console.error('build:deploy minifies the site files IN PLACE - it runs only inside a Vercel build (VERCEL=1). Locally use npm run build.');process.exit(1)}\" && npm run build:css && esbuild \"assets/js/**/*.js\" --minify --format=esm --outdir=assets/js --outbase=assets/js --allow-overwrite --log-level=warning && esbuild assets/css/styles.css assets/css/admin.css assets/css/fonts.css --minify --outdir=assets/css --allow-overwrite --log-level=warning",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i assets/css/tailwind.src.css -o assets/css/tailwind.css --minify",
+    "build:vendor": "node scripts/build_vendor.mjs",
+    "build:fonts": "node scripts/fetch_fonts.mjs",
+    "build:thumbs": "node scripts/make_thumbs.mjs",
     "db:start": "supabase start -x realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "seed": "node scripts/seed_supabase.mjs",
     "export": "node scripts/export_supabase.mjs",
-    "patch": "node scripts/apply_patch_supabase.mjs"
+    "patch": "node scripts/apply_patch_supabase.mjs",
+    "test:rls": "node scripts/test_rls.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.118.0"
+    "@supabase/supabase-js": "2.118.0",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
-    "supabase": "3.1.0"
+    "esbuild": "0.25.5",
+    "supabase": "3.1.0",
+    "tailwindcss": "3.4.17"
   },
   "engines": {
     "node": ">=20"

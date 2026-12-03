@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Вхід | Residence Trainer</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍷</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Self-hosted fonts (scripts/fetch_fonts.mjs). Not preloaded on purpose: measured, preloading them delayed the first paint. -->
+  <link rel="stylesheet" href="./assets/css/fonts.css">
   <link rel="stylesheet" href="./assets/css/styles.css">
 </head>
 <body class="auth-body">
@@ -23,7 +22,9 @@
     <h1 class="auth-title">Вхід для персоналу</h1>
     <p class="auth-lead">Увійдіть, щоб результати тестів бачив адміністратор. Логін і пароль видає він.</p>
 
-    <form id="loginForm" class="auth-form" novalidate>
+    <!-- method="post" + a disabled button until login.js is ready: a form sent before the script has loaded
+         (fast typing, a password manager) must never put the password into the URL (?password=…). -->
+    <form id="loginForm" class="auth-form" method="post" novalidate>
       <label class="auth-field">
         <span>Логін</span>
         <input id="loginUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -36,7 +37,7 @@
         </span>
       </label>
       <p id="loginError" class="auth-error" role="alert" hidden></p>
-      <button id="loginSubmit" class="auth-submit" type="submit">Увійти</button>
+      <button id="loginSubmit" class="auth-submit" type="submit" disabled>Увійти</button>
     </form>
     <a id="guestLink" class="auth-guest" href="./index.html">Продовжити без входу</a>
     <p class="auth-guest-hint">Без входу можна гортати каталог і тренуватися, але результати тестів не потрапляють до адміністратора.</p>

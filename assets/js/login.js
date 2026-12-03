@@ -16,7 +16,6 @@ function showError(message) {
 
 if (!isConfigured) {
   showError('Сайт ще не підключено до бази даних (assets/js/core/config.js).');
-  submit.disabled = true;
 } else {
   if (params.get('blocked')) showError('Доступ заблоковано. Зверніться до адміністратора.');
   // Already signed in → straight to the app.
@@ -50,3 +49,6 @@ form.addEventListener('submit', async event => {
     form.password.select();
   }
 });
+
+// The button is disabled in the HTML until this point, so the form can't be sent the native way (see login.html).
+submit.disabled = !isConfigured;

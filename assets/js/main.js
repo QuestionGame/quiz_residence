@@ -4,7 +4,7 @@ import { PAGE_ID, state, store } from './core/context.js';
 import { getViewer, loginHref } from './core/auth.js';
 import { loadItems } from './core/data.js';
 import { sound } from './core/sound.js';
-import { loadStats, resetMistakes } from './core/storage.js';
+import { applyStats, fetchStats, resetMistakes } from './core/storage.js';
 import { renderLayout } from './ui/layout.js';
 import { TAB_ACTIVE, TAB_IDLE } from './ui/header.js';
 import { checkQuizAnswer, initQuiz, nextQuizItem, prevQuizItem, renderCategoryFilters, restartQuiz, resumeOrRestartQuiz, setMistakeMode, startQuizForItem } from './modes/quiz.js';
@@ -131,6 +131,10 @@ function bindEvents() {
 /* -------------------------------------------------------------- start */
 
 async function initializeApp() {
+  // The menu does not depend on who is signed in, so it is requested right away, in parallel with the profile.
+  const itemsRequest = loadItems(PAGE_ID);
+  itemsRequest.catch(() => {}); // handled below; avoids an "unhandled rejection" if we leave early
+
   // Signed in → answers are reported to the admin; guest (null) → the trainer works, nothing leaves the browser.
   store.profile = await getViewer();
   if (store.profile === undefined) return; // blocked account, redirected to login.html
@@ -138,13 +142,10 @@ async function initializeApp() {
   renderLayout();
   bindEvents();
   try {
-    store.items = await loadItems(PAGE_ID);
+    const statsRequest = fetchStats(); // signed in: in parallel with the menu
+    store.items = await itemsRequest;
     if (!store.items.length) throw new Error('у цьому розділі ще немає позицій');
-    if (PAGE_ID === 'menu') {
-      // Wine list for the pairing hint in the dish sheet; the page works without it.
-      store.wineItems = await loadItems('wine').catch(() => []);
-    }
-    await loadStats();
+    applyStats(await statsRequest);
     renderCategoryFilters();
     initQuiz();
     updateStatsUI();
@@ -155,6 +156,9 @@ async function initializeApp() {
     } else {
       switchMode('flashcards', false);
     }
+    // Kitchen: the wine list is only needed for the pairing hint in an opened dish card, so it is loaded
+    // after the catalog is on screen (it no longer delays the page). The card simply omits the hint until then.
+    if (PAGE_ID === 'menu') loadItems('wine').then(wines => { store.wineItems = wines; }, () => {});
   } catch (error) {
     console.error('Unable to load the page data:', error);
     const status = document.getElementById('appStatus');

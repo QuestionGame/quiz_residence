@@ -6,19 +6,39 @@
   <title>Residence Trainer</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./assets/js/tailwind.config.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Self-hosted fonts (scripts/fetch_fonts.mjs). Not preloaded on purpose: measured, preloading them delayed the first paint. -->
+  <link rel="stylesheet" href="./assets/css/fonts.css">
 
   <link rel="stylesheet" href="./assets/css/styles.css">
+  <!-- Tailwind utilities, prebuilt by `npm run build:css` (after styles.css: same cascade order as before) -->
+  <link rel="stylesheet" href="./assets/css/tailwind.css">
 </head>
 <!-- The whole page is rendered by assets/js/main.js from the "menu" config in assets/js/core/pages.js -->
 <body data-page="menu" class="bg-[#0b0d13] text-slate-100 min-h-screen font-sans antialiased selection:bg-wine-600 selection:text-white flex flex-col">
   <div id="app" class="flex flex-col flex-1"></div>
 
+  <!-- modulepreload:start -->
+  <link rel="modulepreload" href="./assets/js/vendor/supabase.js">
+  <link rel="modulepreload" href="./assets/js/modes/quiz.js">
+  <link rel="modulepreload" href="./assets/js/core/pages.js">
+  <link rel="modulepreload" href="./assets/js/ui/layout.js">
+  <link rel="modulepreload" href="./assets/js/ui/item-sheet.js">
+  <link rel="modulepreload" href="./assets/js/core/auth.js">
+  <link rel="modulepreload" href="./assets/js/core/storage.js">
+  <link rel="modulepreload" href="./assets/js/ui/account.js">
+  <link rel="modulepreload" href="./assets/js/ui/header.js">
+  <link rel="modulepreload" href="./assets/js/ui/trainer-picker.js">
+  <link rel="modulepreload" href="./assets/js/modes/flashcards.js">
+  <link rel="modulepreload" href="./assets/js/core/sound.js">
+  <link rel="modulepreload" href="./assets/js/ui/sheet.js">
+  <link rel="modulepreload" href="./assets/js/core/utils.js">
+  <link rel="modulepreload" href="./assets/js/modes/mistakes.js">
+  <link rel="modulepreload" href="./assets/js/core/context.js">
+  <link rel="modulepreload" href="./assets/js/core/config.js">
+  <link rel="modulepreload" href="./assets/js/modes/stats.js">
+  <link rel="modulepreload" href="./assets/js/core/images.js">
+  <link rel="modulepreload" href="./assets/js/core/data.js">
+  <!-- modulepreload:end -->
   <script type="module" src="./assets/js/main.js"></script>
 </body>
 </html>

@@ -3,9 +3,11 @@ import { supabase } from '../core/auth.js';
 import { PAGE_LINKS } from '../core/pages.js';
 import { escapeHtml, formatDate, openDialog, showFormErrors, slug, toast, withBusy } from './ui.js';
 import { renderItemFields, readItemForm } from './item-forms.js';
+import { thumbOf } from '../core/images.js';
 
 const BUCKET = 'menu-images';
 const PHOTO_MAX_SIDE = 800; // same size as the photos already in the project
+const THUMB_WIDTH = 480;     // catalog-size copy, same as scripts/make_thumbs.mjs
 const state = { page: 'menu', search: '', rows: [] };
 const META = {
   wine: d => [d.category, d.priceHint],
@@ -37,7 +39,7 @@ function renderList(container) {
       return `
       <li class="admin-item">
         <button type="button" class="admin-item-open" data-edit-item="${escapeHtml(row.id)}">
-          ${row.data.image ? `<img src="${escapeHtml(row.data.image)}" alt="" loading="lazy">` : '<span class="admin-item-noimg" aria-hidden="true">—</span>'}
+          ${row.data.image ? `<img src="${escapeHtml(thumbOf(row.data) || row.data.image)}" alt="" loading="lazy" decoding="async">` : '<span class="admin-item-noimg" aria-hidden="true">—</span>'}
           <span class="admin-item-copy">
             <strong>${escapeHtml(row.data.name)}</strong>
             <small>${escapeHtml([line1, line2].filter(Boolean).join(' · '))}</small>
@@ -49,9 +51,9 @@ function renderList(container) {
 }
 
 /* Resize in the browser to ≤ 800px and re-encode as WebP before upload. */
-async function shrinkPhoto(file) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+/* Photo → WebP blob: `maxSide` limits the longer side (full photo), `maxWidth` the width (catalog thumbnail). */
+async function shrinkPhoto(bitmap, { maxSide = Infinity, maxWidth = Infinity }) {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height), maxWidth / bitmap.width);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -59,12 +61,18 @@ async function shrinkPhoto(file) {
   return new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('Не вдалося обробити фото'))), 'image/webp', 0.8));
 }
 
+/* Uploads the photo (≤800 px) and its catalog thumbnail (480 px wide); returns both public URLs. */
 async function uploadPhoto(page, id, file) {
-  const blob = await shrinkPhoto(file);
-  const path = `${page}/${id}-${Date.now()}.webp`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/webp' });
-  if (error) throw new Error(`Фото не завантажено: ${error.message}`);
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  const bitmap = await createImageBitmap(file);
+  const [full, small] = await Promise.all([shrinkPhoto(bitmap, { maxSide: PHOTO_MAX_SIDE }), shrinkPhoto(bitmap, { maxWidth: THUMB_WIDTH })]);
+  const base = `${page}/${id}-${Date.now()}`;
+  const upload = async (path, blob) => {
+    const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/webp' });
+    if (error) throw new Error(`Фото не завантажено: ${error.message}`);
+    return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  };
+  const [image, thumb] = await Promise.all([upload(`${base}.webp`, full), upload(`${base}.thumb.webp`, small)]);
+  return { image, thumb };
 }
 
 function uniqueId(name) {
@@ -117,8 +125,8 @@ function storagePath(url) {
 export async function removeItem(row) {
   const { error } = await supabase.from('menu_items').delete().eq('page', row.page).eq('id', row.id).select('id').single();
   if (error) throw new Error(`Не вдалося видалити: ${error.message}`);
-  const photo = storagePath(row.data.image);
-  if (photo) await supabase.storage.from(BUCKET).remove([photo]); // a leftover photo is harmless, so errors are ignored
+  const photos = [row.data.image, row.data.thumb].map(storagePath).filter(Boolean);
+  if (photos.length) await supabase.storage.from(BUCKET).remove(photos); // a leftover photo is harmless, so errors are ignored
 }
 
 async function save(form, row) {
@@ -127,8 +135,8 @@ async function save(form, row) {
   const id = row?.id || uniqueId(data.name);
 
   const file = form.photo.files[0];
-  if (file) data.image = await uploadPhoto(state.page, id, file);
-  else if (form.removePhoto?.checked) delete data.image;
+  if (file) Object.assign(data, await uploadPhoto(state.page, id, file));
+  else if (form.removePhoto?.checked) { delete data.image; delete data.thumb; }
 
   const fields = { data, choiceqr_name: form.choiceqrName.value.trim().toUpperCase() || null };
   const result = row

@@ -1,5 +1,6 @@
 /* Supabase client for the browser, sign-in / sign-out, page guards and calls to the admin API. */
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm';
+// Local bundle of supabase-js (scripts/build_vendor.mjs): one same-origin request instead of ~20 to a CDN.
+import { createClient } from '../vendor/supabase.js';
 import { APP_CONFIG, isConfigured } from './config.js';
 
 // Staff sign in with a login; Supabase Auth needs an email. Keep in sync with lib/server.mjs.

@@ -14,7 +14,7 @@ const SECTION = Object.fromEntries(PAGE_LINKS.map(link => [link.id, link]));
 /* ChoiceQR menu section → trainer section. */
 const pageOfSection = section => {
   const key = String(section).toUpperCase();
-  return key === 'БАР' ? 'bar' : key === 'КОКТЕЙЛІ' ? 'cocktails' : 'menu';
+  return key === 'ВИНО' ? 'wine' : key === 'БАР' ? 'bar' : key === 'КОКТЕЙЛІ' ? 'cocktails' : 'menu';
 };
 const sentenceCase = text => { const t = String(text || '').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
 const words = text => new Set(String(text).toUpperCase().split(/[^A-ZА-ЯІЇЄҐ0-9]+/).filter(w => w.length > 2));
@@ -31,17 +31,37 @@ function renameCandidates(report, item) {
     .map(entry => entry.dish);
 }
 
-/* Form pre-fill for «Створити позицію»; quiz answers (type, style, ingredients, allergens…) are left to the admin. */
-function draftFor(dish) {
-  const page = pageOfSection(dish.section);
-  const groupField = ITEM_FORMS[page].find(field => field.key === 'group');
-  let group = sentenceCase(dish.category);
-  if (groupField?.type === 'select') {
-    // A select only accepts its own options ("Авторський" for ChoiceQR's "АВТОРСЬКІ").
-    const stem = dish.category.toLowerCase().slice(0, 5);
-    group = (groupField.options || []).find(option => option.toLowerCase().startsWith(stem)) || '';
+const stem = text => String(text || '').toLowerCase().replace(/[^a-zа-яіїєґ]+/g, ' ').trim().split(' ')[0].slice(0, 5);
+const existingValues = new Map(); // page:key → values already used in the trainer
+
+/* The trainer's own spelling of a ChoiceQR category, matched by the first word: "ІГРИСТЕ ТА ШАМПАНЬ" →
+   "Ігристе та шампанське", "АВТОРСЬКІ" → "Авторський" — so a new item does not start a second, differently
+   written category. Nothing matching: a select stays empty, a free-text field gets the ChoiceQR name. */
+async function trainerCategory(page, field, choiceqrCategory) {
+  let options = field.options || [];
+  if (field.type !== 'select') {
+    const cacheKey = `${page}:${field.key}`;
+    if (!existingValues.has(cacheKey)) {
+      const { data } = await supabase.from('menu_items').select('data').eq('page', page);
+      existingValues.set(cacheKey, [...new Set((data || []).map(row => row.data[field.key]).filter(Boolean))]);
+    }
+    options = existingValues.get(cacheKey);
   }
-  const data = { name: trainerName(page, dish.name), group, price: dish.price, notes: dish.description };
+  const hit = options.find(option => stem(option) === stem(choiceqrCategory));
+  return hit || (field.type === 'select' ? '' : sentenceCase(choiceqrCategory));
+}
+
+/* Form pre-fill for «Створити позицію»; quiz answers (grapes, type, style, ingredients, allergens…) are left to the admin. */
+async function draftFor(dish) {
+  const page = pageOfSection(dish.section);
+  const categoryField = ITEM_FORMS[page].find(field => field.key === (page === 'wine' ? 'category' : 'group'));
+  const category = await trainerCategory(page, categoryField, dish.category);
+  if (page === 'wine') {
+    const volume = (dish.volume || '').replace(/ г$/, ' мл'); // ChoiceQR sometimes marks wine portions in grams
+    const priceHint = dish.price && volume ? `${dish.price} (${volume})` : dish.price;
+    return { page, data: { name: dish.name, category, priceHint, volume, notes: dish.description }, choiceqr_name: dish.key };
+  }
+  const data = { name: trainerName(page, dish.name), group: category, price: dish.price, notes: dish.description };
   data[page === 'menu' ? 'weight' : 'volume'] = dish.volume;
   return { page, data, choiceqr_name: dish.key };
 }
@@ -136,7 +156,7 @@ export async function renderSync(panel) {
   panel.innerHTML = `
     <div class="admin-toolbar">
       <div><h1>Синхронізація з ChoiceQR</h1>
-        <p class="admin-muted">«Застосувати» оновлює ціни, порції напоїв, описи з меню й фото позицій, які <strong>вже є</strong> в тренажері й прив’язані до страв ChoiceQR. Нові позиції ця кнопка не створює — для цього «Створити позицію» в списку нових страв нижче. Назви, склад, алергени й відповіді тесту не змінюються.</p></div>
+        <p class="admin-muted">«Застосувати» оновлює ціни, порції напоїв, описи з меню й фото позицій, які <strong>вже є</strong> в тренажері й прив’язані до страв ChoiceQR. Нові позиції ця кнопка не створює — для цього «Створити позицію» в списку нових страв нижче. Назви, склад, алергени, відповіді тесту й шпаргалки сомельє вин не змінюються.</p></div>
       <div class="admin-sync-actions">
         <button type="button" class="admin-button is-ghost" data-sync="check">Перевірити зміни</button>
         <button type="button" class="admin-button" data-sync="apply" disabled>Застосувати</button>
@@ -244,7 +264,7 @@ export async function renderSync(panel) {
     );
     if (!confirmed) return;
     try {
-      await withBusy(button, 'Видалення…', () => removeItem({ page: item.page, id: item.id, data: { image: item.image } }));
+      await withBusy(button, 'Видалення…', () => removeItem({ page: item.page, id: item.id, data: { image: item.image, thumb: item.thumb } }));
       lastReport.missing = lastReport.missing.filter(m => !(m.page === item.page && m.id === item.id));
       redrawMissing();
       toast(`«${item.name}» видалено`);
@@ -263,7 +283,7 @@ export async function renderSync(panel) {
     if (restore) return toggleIgnored(restore, restore.dataset.restore, false);
     const create = event.target.closest('[data-create]');
     if (create) {
-      requestNewItem(draftFor(lastReport.fresh.find(f => f.key === create.dataset.create)));
+      requestNewItem(await draftFor(lastReport.fresh.find(f => f.key === create.dataset.create)));
       location.hash = '#items';
       return;
     }

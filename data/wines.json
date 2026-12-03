@@ -16,7 +16,11 @@
     ],
     "tastingNotes": "Стародавня технологія витримки в глиняних квеврі. Ноти кураги, сушеного інжиру, волоського горіха та відчутні терпкі таніни.",
     "classification": "Помаранчеве, сухе",
-    "classificationGeneral": "Помаранчеве (янтарне), сухе (кахетинська витримка у квеврі)"
+    "classificationGeneral": "Помаранчеве (янтарне), сухе (кахетинська витримка у квеврі)",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|KISI RCHEULI QVEVRI 2020, TCHOTIASHVIL",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/sAuKlGe-wdWggqA-XzAerPa.webp"
+    }
   },
   {
     "id": "remparts-bastor-2022",
@@ -35,7 +39,11 @@
     ],
     "tastingNotes": "Бордо (Сотерн). Виноград уражений благородною пліснявою ботритис. Аромати квіткового меду, стиглої кураги, цедри апельсина та шафрану.",
     "classification": "Солодке",
-    "classificationGeneral": "Біле десертне, солодке (ботритизоване)"
+    "classificationGeneral": "Біле десертне, солодке (ботритизоване)",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|REMPARTS DE BASTOR LAMONTAGNE 2022",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/imcnXIW-FkPxzoq-LvAMLFc.webp"
+    }
   },
   {
     "id": "chateau-grange-neuve-2020",
@@ -54,7 +62,11 @@
     ],
     "tastingNotes": "Бордо (Помроль). Витончене рубінове тіло, оксамитові зрілі таніни, тони чорної вишні, ожини, кедрового дерева та тютюну.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе"
+    "classificationGeneral": "Червоне, сухе",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|CHATEAU GRANGE-NEUVE 2020",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/crklDqH-NaYLXEg-kcshABb.webp"
+    }
   },
   {
     "id": "planeta-chardonnay-2024",
@@ -73,7 +85,11 @@
     ],
     "tastingNotes": "Сицилійська ікона білих вин. В ароматі домінують солодкий мигдаль, курага, сицилійські цукати та ніжний вершковий бріош.",
     "classification": "Сухе",
-    "classificationGeneral": "Біле, сухе (з витримкою у дубі)"
+    "classificationGeneral": "Біле, сухе (з витримкою у дубі)",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|PLANETA CHARDONNAY 2024",
+      "photo": ""
+    }
   },
   {
     "id": "tenuta-ulisse-10-vendemmie",
@@ -111,7 +127,11 @@
     ],
     "tastingNotes": "Голанські висоти. Кошерне преміум-вино. Насичений виразний смак із шовковистою ваніллю, прянощами східних спецій та стиглої смородини.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе (кошерне)"
+    "classificationGeneral": "Червоне, сухе (кошерне)",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|CABERNET SAUVIGNON 2021, GAMLA",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/oJCFjOZ-cCMMhfv-SfWPlXC.webp"
+    }
   },
   {
     "id": "amarone-zeni-2022",
@@ -130,7 +150,11 @@
     ],
     "tastingNotes": "Венето (Вальполічелла). Виготовляється із підсушеного на солом'яних матах винограду (appassimento). Чорнослив, інжир, вишня у коньяку та тютюн.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе (метод апасіменто — заізюмлений виноград)"
+    "classificationGeneral": "Червоне, сухе (метод апасіменто — заізюмлений виноград)",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|AMARONE DELLA VALPOLICELLA CLASSICO 2022, ZENI",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/YSDCmiF-ZTZbIcJ-IGVedna.webp"
+    }
   },
   {
     "id": "sancerre-sauvion-2023",
@@ -168,7 +192,11 @@
     ],
     "tastingNotes": "Мендоса (високогірні лози Анд). Щільне, багатошарове тіло: стигла чорна смородина, фіалка, какао-боби, солодкий дуб.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе"
+    "classificationGeneral": "Червоне, сухе",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|CATENA ALTA MALBEC 2022, CATENA ZAPATA",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/IaFQwlT-AFQpIKA-ePudbqp.webp"
+    }
   },
   {
     "id": "chablis-colombier",
@@ -187,7 +215,11 @@
     ],
     "tastingNotes": "Північна Бургундія на древніх ґрунтах Кіммерідж. Витончений аромат зеленого яблука, лимонної цедри та фірмова йодована мінеральність.",
     "classification": "Сухе",
-    "classificationGeneral": "Біле, сухе"
+    "classificationGeneral": "Біле, сухе",
+    "choiceqr": {
+      "name": "CORAVIN SELECTION: ВЕЛИКІ ВИНА ПО КЕЛИХАХ|CHABLIS, DOMAINE DU COLOMBIER",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/MFgMyjk-DtCdOHp-alqfXBc.webp"
+    }
   },
   {
     "id": "cava-jaume-serra-2022",
@@ -206,7 +238,11 @@
     ],
     "tastingNotes": "Каталонія (Пенедес). Категорія Brut Nature — абсолютно сухе без дозажного цукру. Ноти випічки, підсмаженого фундука, бріошу та цитрусів.",
     "classification": "Брют / Брют Натюр",
-    "classificationGeneral": "Ігристе біле, брют натюр (Reserva, повністю сухе без дозажного цукру)"
+    "classificationGeneral": "Ігристе біле, брют натюр (Reserva, повністю сухе без дозажного цукру)",
+    "choiceqr": {
+      "name": "ІГРИСТЕ ТА ШАМПАНЬ|CAVA BRUT NATURE RESERVA VINTAGE 2022, JAUME SERRA",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/Ynvctnz-VHJTnlQ-ArmwrBI.webp"
+    }
   },
   {
     "id": "miol-prosecco-2025",
@@ -225,7 +261,11 @@
     ],
     "tastingNotes": "Венето. Класичне італійське просеко з бірюзовою капсулою. Extra Dry означає легку ніжну фруктову солодкість, ноти білої груші та жасмину.",
     "classification": "Напівсухе",
-    "classificationGeneral": "Ігристе біле, Extra Dry (напівсухе)"
+    "classificationGeneral": "Ігристе біле, Extra Dry (напівсухе)",
+    "choiceqr": {
+      "name": "ІГРИСТЕ ТА ШАМПАНЬ|MIOL PROSECCO EXTRA DRY MILLESIMATO 2025, BARTOLOMIOL",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/CFkDxfk-WPgTfxv-gDaCFut.webp"
+    }
   },
   {
     "id": "jean-mallet-champagne",
@@ -244,7 +284,11 @@
     ],
     "tastingNotes": "Шампань. Справжнє автентичне шампанське з тривалою витримкою на осаді. Стійкий оксамитовий перляж, тости з вершковим маслом, стигле яблуко.",
     "classification": "Брют / Брют Натюр",
-    "classificationGeneral": "Шампанське біле, брют (сухе)"
+    "classificationGeneral": "Шампанське біле, брют (сухе)",
+    "choiceqr": {
+      "name": "ІГРИСТЕ ТА ШАМПАНЬ|JEAN MALLET, CHAMPAIGNE",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/CnWsHIF-eLvsDJZ-YLYHCTB.webp"
+    }
   },
   {
     "id": "caste-prosecco-merotto-2024",
@@ -263,7 +307,11 @@
     ],
     "tastingNotes": "Валдобб'ядене DOCG. Елітна зона просеко з пагорбів. Шовковиста піна, ноти білого персика, польових квітів та зеленого яблука.",
     "classification": "Напівсухе",
-    "classificationGeneral": "Ігристе біле, Superiore DOCG, Extra Dry (напівсухе)"
+    "classificationGeneral": "Ігристе біле, Superiore DOCG, Extra Dry (напівсухе)",
+    "choiceqr": {
+      "name": "ІГРИСТЕ ТА ШАМПАНЬ|CASTE PROSECCO SUPERIORE EXTRA DRY MILLESIMATO 2024, MEROTTO",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/MhwZhQf-cDCgerb-kOqZzXK.webp"
+    }
   },
   {
     "id": "asti-zonin",
@@ -282,7 +330,11 @@
     ],
     "tastingNotes": "П'ємонт (Асті). Натурально солодке, ніжне та ароматне вино. Медові персики, біла акація, стиглий виноград та низький алкоголь.",
     "classification": "Солодке",
-    "classificationGeneral": "Ігристе біле, солодке"
+    "classificationGeneral": "Ігристе біле, солодке",
+    "choiceqr": {
+      "name": "ІГРИСТЕ ТА ШАМПАНЬ|ASTI, ZONIN",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/FPglmdG-RtkFGxs-QKYpYXL.webp"
+    }
   },
   {
     "id": "miol-zero-bartolomiol",
@@ -301,7 +353,11 @@
     ],
     "tastingNotes": "Безалкогольна версія просеко з яскраво-жовтою капсулою. Зберігає свіжість цитрусів, яблучний профіль та святковий перляж.",
     "classification": "Безалкогольне",
-    "classificationGeneral": "Ігристе біле, безалкогольне"
+    "classificationGeneral": "Ігристе біле, безалкогольне",
+    "choiceqr": {
+      "name": "ІГРИСТЕ ТА ШАМПАНЬ|БЕЗАЛКОГОЛЬНЕ ІГРИСТЕ MIOL ZERO, BARTOLOMIOL",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/zbTdgfR-HtJpLqJ-eGMlfLG.webp"
+    }
   },
   {
     "id": "pinot-grigio-petes-pure",
@@ -320,7 +376,11 @@
     ],
     "tastingNotes": "Австралія. Свіже, легке вино на кожен день з портретом на етикетці. Хрустка груша, лимонний сік, легка мінеральність.",
     "classification": "Сухе",
-    "classificationGeneral": "Біле, сухе"
+    "classificationGeneral": "Біле, сухе",
+    "choiceqr": {
+      "name": "БІЛЕ|PINOT GRIGIO, PETE'S PURE",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/HFBQeKo-HXzHAoQ-lHkypFK.webp"
+    }
   },
   {
     "id": "zeni-garganega",
@@ -339,7 +399,11 @@
     ],
     "tastingNotes": "Венето (батьківщина Соаве). Надзвичайно питке вино з нотами польової ромашки, білого персика та фірмовим мигдальним посмаком.",
     "classification": "Сухе",
-    "classificationGeneral": "Біле, сухе"
+    "classificationGeneral": "Біле, сухе",
+    "choiceqr": {
+      "name": "БІЛЕ|GARGANEGA ALTE 2024, ZENI",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/CsgsBct-qCihblh-JHbIGTZ.webp"
+    }
   },
   {
     "id": "riesling-dr-loosen",
@@ -358,7 +422,11 @@
     ],
     "tastingNotes": "Мозель. Німецький термін Feinherb позначає напівсухий стиль. Еталонний баланс пронизливої кислотності та яблучно-персикової солодкості.",
     "classification": "Напівсолодке",
-    "classificationGeneral": "Біле, напівсолодке"
+    "classificationGeneral": "Біле, напівсолодке",
+    "choiceqr": {
+      "name": "БІЛЕ|RIESLING, FEINHERB, DR. LOOSEN",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/sAFcPCV-llCWOvk-ekSCMkx.webp"
+    }
   },
   {
     "id": "sauvignon-marlborough-sun",
@@ -377,7 +445,11 @@
     ],
     "tastingNotes": "Мальборо. Чорно-біле фото відпочивальників на етикетці. Вибух маракуї, стиглого аґрусу, листа чорної смородини та цитрусового фрешу.",
     "classification": "Сухе",
-    "classificationGeneral": "Біле, сухе"
+    "classificationGeneral": "Біле, сухе",
+    "choiceqr": {
+      "name": "БІЛЕ|SAUVIGNON BLANC, MARLBOROUGH SUN",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/HsCsbMH-caeqcJe-XadebIT.webp"
+    }
   },
   {
     "id": "no-limite-white",
@@ -396,7 +468,11 @@
     ],
     "tastingNotes": "Безалкогольне чисте тихе вино з блакитним ковпачком. Освіжаючий аромат зеленого яблука та лимона без вмісту спирту.",
     "classification": "Безалкогольне",
-    "classificationGeneral": "Біле, безалкогольне (сухий смаковий профіль)"
+    "classificationGeneral": "Біле, безалкогольне (сухий смаковий профіль)",
+    "choiceqr": {
+      "name": "БІЛЕ|NO LIMITE Б/А",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/VYqQuGX-rkFUAsn-AesvDwJ.webp"
+    }
   },
   {
     "id": "torres-flor-dorange",
@@ -415,7 +491,11 @@
     ],
     "tastingNotes": "Каталонія (Торрес). Помаранчеве вино з білого винограду за технологією мацерації. Апельсиновий цвіт, грейпфрут, легка чайна терпкість.",
     "classification": "Помаранчеве, напівсухе",
-    "classificationGeneral": "Помаранчеве, напівсухе"
+    "classificationGeneral": "Помаранчеве, напівсухе",
+    "choiceqr": {
+      "name": "РОЖЕВЕ & ПОМАРАНЧЕВЕ|TORRES VINA ESMERALDA FLOR D'ORANGE",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/rGZtoUb-NrzRyHG-NsIeGUj.webp"
+    }
   },
   {
     "id": "cerro-anon-reserva",
@@ -434,7 +514,11 @@
     ],
     "tastingNotes": "Ріоха. Класична витримка Reserva у бочках. Аромати стиглої темної вишні, шкіри, димного тютюну та солодкої пряної ванілі.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе (Reserva)"
+    "classificationGeneral": "Червоне, сухе (Reserva)",
+    "choiceqr": {
+      "name": "ЧЕРВОНЕ|BODEGAS OLARRA CERRO ANON RESERVA",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/MlFjFSn-rmHbaLu-IlAPPpb.webp"
+    }
   },
   {
     "id": "mondavi-bourbon-barrel",
@@ -453,7 +537,11 @@
     ],
     "tastingNotes": "Каліфорнія. Витримка у дубових діжках з-під американського бурбона. Розкішний смак чорничного пирога, смаженого дуба, ванілі та карамелі.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе (витримане в бочках з-під бурбона)"
+    "classificationGeneral": "Червоне, сухе (витримане в бочках з-під бурбона)",
+    "choiceqr": {
+      "name": "ЧЕРВОНЕ|СABERNET SAUVIGNON BOURBON BARREL AGED 2022, ROBERT MONDAVI",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/vmnmCDr-wRkLAHl-TajVqMg.webp"
+    }
   },
   {
     "id": "primitivo-gran-maestro",
@@ -491,7 +579,11 @@
     ],
     "tastingNotes": "Сан-Хуан. Створено для поціновувачів солодкуватого смаку. Соковиті солодкі стиглі чорні ягоди, шоколадні відтінки та м'які таніни.",
     "classification": "Напівсолодке",
-    "classificationGeneral": "Червоне, напівсолодке"
+    "classificationGeneral": "Червоне, напівсолодке",
+    "choiceqr": {
+      "name": "ЧЕРВОНЕ|CALLIA SHIRAZ MALBEC ESPERADO",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/deWxYBf-umlPGmZ-xhOrEUQ.webp"
+    }
   },
   {
     "id": "tarapaca-cabernet-gentle",
@@ -529,7 +621,11 @@
     ],
     "tastingNotes": "Австралія. Дуже легкотіле свіже червоне вино. Аромат свіжої стиглої полуниці, лісової суниці, червоної вишні та легких прянощів.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе"
+    "classificationGeneral": "Червоне, сухе",
+    "choiceqr": {
+      "name": "ЧЕРВОНЕ|PINOT NOIR, PETE'S PURE",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/SYJpQIo-blXDWrH-HUPzJDy.webp"
+    }
   },
   {
     "id": "vino-rosso-le-nature",
@@ -548,7 +644,11 @@
     ],
     "tastingNotes": "П'ємонт. Натуральне крафтове вино для поціновувачів. Рубіновий колір, смак соковитої стиглої вишні, гранату та бадьора кислотність.",
     "classification": "Сухе",
-    "classificationGeneral": "Червоне, сухе"
+    "classificationGeneral": "Червоне, сухе",
+    "choiceqr": {
+      "name": "ЧЕРВОНЕ|VINO ROSSO LE NATURE, PELISSERO",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/ZWayOFs-eJVVCme-xWFViAc.webp"
+    }
   },
   {
     "id": "no-limite-red",
@@ -567,7 +667,11 @@
     ],
     "tastingNotes": "Безалкогольне червоне вино. У букеті домінують стиглі темні лісові ягоди та легкі пряні нюанси без відчуття спирту.",
     "classification": "Безалкогольне",
-    "classificationGeneral": "Червоне, безалкогольне (сухий смаковий профіль)"
+    "classificationGeneral": "Червоне, безалкогольне (сухий смаковий профіль)",
+    "choiceqr": {
+      "name": "ЧЕРВОНЕ|NO LIMITE Б/А",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/SolKHeC-wRkDMnH-lnkwRxx.webp"
+    }
   },
   {
     "id": "porto-fine-ruby-maynards",
@@ -586,6 +690,10 @@
     ],
     "tastingNotes": "Долина Дору. Округлий солодкий смак із нотами стиглих чорних ягід, сухофруктів, зацукрованої вишні та шоколадних цукерок.",
     "classification": "Кріплене",
-    "classificationGeneral": "Кріплене червоне, солодке (портвейн Ruby)"
+    "classificationGeneral": "Кріплене червоне, солодке (портвейн Ruby)",
+    "choiceqr": {
+      "name": "ДЕСЕРТНЕ & КРІПЛЕНЕ|PORTO FINE RUBY, MAYNARD'S",
+      "photo": "https://cdn-media.choiceqr.com/prod-eat-residence1/menu/cGZubpA-IgOjIIe-iJNnYuI.webp"
+    }
   }
 ]

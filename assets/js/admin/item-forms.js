@@ -24,7 +24,8 @@ export const ITEM_FORMS = {
     { key: 'distractors', label: 'Неправильні варіанти сорту', type: 'list', exact: 3, hint: 'Рівно 3, по одному на рядок.' },
     { key: 'priceHint', label: 'Ціна', type: 'text', symbols: ['₴'], hint: 'Напр. «250 ₴ (100 мл)».' },
     { key: 'volume', label: 'Об’єм / міцність', type: 'text', symbols: ['•'], hint: 'Напр. «100 мл • 13%».' },
-    { key: 'tastingNotes', label: 'Дегустаційні ноти', type: 'textarea' }
+    { key: 'tastingNotes', label: 'Шпаргалка сомельє', type: 'textarea', hint: 'Пишеться вручну (регіон, смак, подача). Синхронізація з ChoiceQR її не змінює.' },
+    { key: 'notes', label: 'Опис з меню', type: 'textarea', hint: 'Текст із ChoiceQR — оновлюється у вкладці ChoiceQR кнопкою «Застосувати».' }
   ],
   bar: [
     { key: 'name', label: 'Назва', type: 'text', required: true },

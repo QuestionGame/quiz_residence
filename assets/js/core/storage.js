@@ -27,20 +27,27 @@ function saveGuestStats() {
   } catch { /* not saved — fine for a guest */ }
 }
 
-/* Answered / correct totals, current streak and the mistakes bank on this page. */
-export async function loadStats() {
-  if (!store.profile) return loadGuestStats();
+/* Answered / correct totals, current streak and the mistakes bank on this page — in two steps, so the
+   network part can run in parallel with loading the menu (main.js):
+     fetchStats()     signed in: the 5 queries (null for a guest);
+     applyStats(raw)  fills state.stats; needs store.items (mistakes are limited to items that still exist). */
+export function fetchStats() {
+  if (!store.profile) return Promise.resolve(null);
   const userId = store.profile.id;
   const mine = query => query.eq('user_id', userId).eq('page', PAGE_ID);
-
-  const [total, correct, recent, latest, reset] = await Promise.all([
+  return Promise.all([
     mine(supabase.from('quiz_attempts').select('id', { count: 'exact', head: true })),
     mine(supabase.from('quiz_attempts').select('id', { count: 'exact', head: true })).eq('is_correct', true),
     mine(supabase.from('quiz_attempts').select('is_correct')).order('created_at', { ascending: false }).limit(STREAK_WINDOW),
     mine(supabase.from('latest_item_results').select('item_id, is_correct, created_at')),
     mine(supabase.from('mistake_resets').select('cleared_at')).maybeSingle()
   ]);
-  const failed = [total, correct, recent, latest, reset].find(result => result.error);
+}
+
+export function applyStats(raw) {
+  if (!raw) return loadGuestStats();
+  const [total, correct, recent, latest, reset] = raw;
+  const failed = raw.find(result => result.error);
   if (failed) throw new Error(failed.error.message);
 
   const streakEnd = recent.data.findIndex(row => !row.is_correct);
